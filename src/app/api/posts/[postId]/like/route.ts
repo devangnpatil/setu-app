@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { createNotification } from "@/lib/notifications";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 type Params = { params: Promise<{ postId: string }> };
@@ -41,6 +42,13 @@ export async function POST(request: Request, { params }: Params) {
     await db
       .collection("posts")
       .updateOne({ _id: parsedPostId }, { $inc: { likeCount: 1 } });
+    await createNotification(
+      db,
+      post.authorId,
+      userId,
+      "like",
+      parsedPostId,
+    );
   } catch (error) {
     if (
       typeof error === "object" &&

@@ -459,6 +459,7 @@ textarea {
 }
 
 .primary-nav a {
+  position: relative;
   display: flex;
   min-height: 2.85rem;
   align-items: center;
@@ -467,6 +468,20 @@ textarea {
   padding: 0.65rem 0.75rem;
   color: var(--muted);
   font-weight: 700;
+}
+
+.notification-badge {
+  display: inline-grid;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-left: auto;
+  place-items: center;
+  border-radius: 999px;
+  padding: 0 0.35rem;
+  color: white;
+  background: var(--brand);
+  font-size: 0.68rem;
+  font-weight: 800;
 }
 
 .primary-nav a:hover,
@@ -553,6 +568,53 @@ textarea {
 .theme-toggle-auth .theme-toggle-button {
   width: auto;
   box-shadow: var(--shadow);
+}
+
+.notification-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.notification-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notification-toolbar p {
+  margin: 0;
+}
+
+.notification-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.notification-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: var(--surface);
+}
+
+.notification-card:hover {
+  border-color: var(--brand);
+}
+
+.notification-card.unread {
+  border-left: 3px solid var(--brand);
+}
+
+.notification-card > span:last-child {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.notification-card small {
+  color: var(--muted);
 }
 
 .theme-toggle-landing .theme-toggle-button {
@@ -1470,6 +1532,16 @@ textarea {
     gap: 0.15rem;
     padding: 0.35rem 0.45rem;
     font-size: 0.62rem;
+  }
+
+  .notification-badge {
+    position: absolute;
+    top: 0.15rem;
+    right: 0.15rem;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.25rem;
+    font-size: 0.58rem;
   }
 
   .primary-nav a.active {

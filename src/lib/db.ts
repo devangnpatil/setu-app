@@ -46,6 +46,15 @@ async function ensureIndexes(db: Db) {
       _id: -1,
     }),
     db.collection("comments").createIndex({ postId: 1, createdAt: -1 }),
+    db.collection("notifications").createIndex({
+      recipientId: 1,
+      createdAt: -1,
+      _id: -1,
+    }),
+    db.collection("notifications").createIndex({
+      recipientId: 1,
+      readAt: 1,
+    }),
     db.collection("passwordResetTokens").createIndex(
       { tokenHash: 1 },
       { unique: true },

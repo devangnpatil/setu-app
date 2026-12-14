@@ -97,3 +97,24 @@ export type MessageView = {
   senderId: string;
 };
 
+export type NotificationType = "follow" | "like" | "comment";
+
+export type NotificationDocument = {
+  _id: ObjectId;
+  recipientId: ObjectId;
+  actorId: ObjectId;
+  type: NotificationType;
+  postId?: ObjectId;
+  createdAt: Date;
+  readAt?: Date;
+};
+
+export type NotificationView = {
+  id: string;
+  type: NotificationType;
+  actor: PublicUser;
+  postId?: string;
+  createdAt: string;
+  read: boolean;
+};
+

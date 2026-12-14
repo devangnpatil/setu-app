@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { createNotification } from "@/lib/notifications";
 import { commentSchema } from "@/lib/validation";
 import type { CommentDocument, CommentView, UserDocument } from "@/lib/types";
 
@@ -123,6 +124,13 @@ export async function POST(request: Request, { params }: Params) {
   await db
     .collection("posts")
     .updateOne({ _id: parsedPostId }, { $inc: { commentCount: 1 } });
+  await createNotification(
+    db,
+    post.authorId,
+    comment.authorId,
+    "comment",
+    parsedPostId,
+  );
 
   return Response.json(
     {
