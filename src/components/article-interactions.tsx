@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { CommentView } from "@/lib/types";
+import { NavIcon } from "@/components/icons";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en", {
@@ -145,7 +146,7 @@ export function ArticleInteractions({
           title="Show comments"
           onClick={openComments}
         >
-          <span aria-hidden="true">◌</span>
+          <NavIcon name="comment" size={18} />
         </button>
         <button type="button" className="action" onClick={copyLink}>
           <span aria-hidden="true">↗</span>
@@ -172,7 +173,7 @@ export function ArticleInteractions({
               className="button button-secondary"
               disabled={!commentText.trim()}
             >
-              Comment
+              Reply
             </button>
           </form>
           {commentsLoading && comments.length === 0 && (

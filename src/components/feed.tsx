@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import type { CommentView, PostView } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
+import { NavIcon } from "@/components/icons";
 
 function PostCard({
   post,
@@ -172,7 +173,7 @@ function PostCard({
           title="Show comments"
           onClick={openComments}
         >
-          <span aria-hidden="true">◌</span>
+          <NavIcon name="comment" size={18} />
           {post.commentCount}
         </button>
       </div>
@@ -195,7 +196,7 @@ function PostCard({
               className="button button-secondary"
               disabled={!commentText.trim()}
             >
-              Comment
+              Reply
             </button>
           </form>
           {commentsLoading && comments.length === 0 && (

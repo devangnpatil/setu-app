@@ -981,6 +981,10 @@ textarea {
   color: #e11d48;
 }
 
+.action svg {
+  flex: 0 0 auto;
+}
+
 .action:hover,
 .action.active {
   color: var(--brand);
@@ -1481,15 +1485,56 @@ textarea {
   font-size: 2rem;
 }
 
-.chat-new-form {
+.chat-new-search {
   display: grid;
-  grid-template-columns: 1fr auto;
   gap: 0.5rem;
   padding: 0 1.25rem 1rem;
 }
 
-.chat-new-form input {
+.chat-new-search input {
   min-width: 0;
+}
+
+.chat-search-status {
+  margin: 0;
+  padding: 0.25rem;
+  font-size: 0.82rem;
+}
+
+.chat-search-results {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.chat-search-result {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.65rem;
+  text-align: left;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.chat-search-result:hover {
+  border-color: var(--brand);
+}
+
+.chat-search-result > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+}
+
+.chat-search-result small {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .conversation-list {

@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import type {
   ConversationView,
   MessageView,
+  PublicUser,
 } from "@/lib/types";
 
 function formatTime(value: string) {
@@ -26,7 +27,10 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
   const [conversationCursor, setConversationCursor] = useState<string | null>(
     null,
   );
-  const [targetUsername, setTargetUsername] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<PublicUser[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [messageText, setMessageText] = useState("");
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -107,11 +111,50 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
       setSelected(conversation);
       setMessages([]);
       setMessageCursor(null);
-      setTargetUsername("");
+      setSearchQuery("");
       await loadMessages(conversation.id);
     },
     [loadMessages],
   );
+
+  const searchPeople = useCallback(
+    async (query: string) => {
+      setSearching(true);
+      setError("");
+      const params = new URLSearchParams({ q: query });
+      const response = await fetch(`/api/users/search?${params}`);
+      setSearching(false);
+      if (!response.ok) {
+        setError("Could not search people.");
+        setSearchResults([]);
+        return;
+      }
+
+      const data = await response.json();
+      const currentUserId = session?.user?.id;
+      setSearchResults(
+        (data.items as PublicUser[]).filter(
+          (user) => user.id !== currentUserId,
+        ),
+      );
+      setSearched(true);
+    },
+    [session?.user?.id],
+  );
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (!query) {
+      const timeout = setTimeout(() => {
+        setSearchResults([]);
+        setSearched(false);
+      }, 0);
+      return () => clearTimeout(timeout);
+    }
+
+    const timeout = setTimeout(() => void searchPeople(query), 300);
+    return () => clearTimeout(timeout);
+  }, [searchPeople, searchQuery]);
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -184,11 +227,6 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
     );
   }
 
-  async function submitTarget(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await startConversation(targetUsername);
-  }
-
   return (
     <div className="chat-page">
       <aside className="chat-sidebar">
@@ -198,29 +236,57 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
             <h1>Chat</h1>
           </div>
         </div>
-        <form className="chat-new-form" onSubmit={submitTarget}>
-          <label className="sr-only" htmlFor="chat-username">
-            Username to message
+        <div className="chat-new-search">
+          <label className="sr-only" htmlFor="chat-user-search">
+            Search people to message
           </label>
           <input
-            id="chat-username"
-            value={targetUsername}
-            onChange={(event) => setTargetUsername(event.target.value)}
-            placeholder="Message @username"
-            maxLength={30}
-            required
+            id="chat-user-search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search people to message"
+            maxLength={50}
+            autoComplete="off"
           />
-          <button className="button button-primary" disabled={!targetUsername.trim()}>
-            Start
-          </button>
-        </form>
+          {searching && (
+            <p className="muted chat-search-status" role="status">
+              Searching…
+            </p>
+          )}
+          {!searching && searched && searchResults.length === 0 && (
+            <p className="muted chat-search-status">
+              No people found.
+            </p>
+          )}
+          {searchResults.length > 0 && (
+            <div className="chat-search-results">
+              {searchResults.map((user) => (
+                <button
+                  type="button"
+                  className="chat-search-result"
+                  key={user.id}
+                  onClick={() => void startConversation(user.username)}
+                >
+                  <span className="avatar" aria-hidden="true">
+                    {user.displayName.charAt(0).toUpperCase()}
+                  </span>
+                  <span>
+                    <strong>{user.displayName}</strong>
+                    <small className="muted">@{user.username}</small>
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {loadingConversations ? (
           <div className="loading-state">Loading conversations…</div>
         ) : conversations.length === 0 ? (
           <div className="empty-state chat-empty-list">
             <h2>No conversations</h2>
-            <p>Enter a username to start chatting.</p>
+            <p>Search for someone to start chatting.</p>
           </div>
         ) : (
           <div className="conversation-list">
