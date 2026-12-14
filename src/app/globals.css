@@ -699,6 +699,24 @@ textarea {
   justify-content: space-between;
 }
 
+.article-composer {
+  margin-bottom: 1.5rem;
+}
+
+.article-composer input {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.article-composer textarea {
+  min-height: 15rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  resize: vertical;
+}
+
 .count {
   color: var(--muted);
   font-size: 0.85rem;
@@ -709,9 +727,82 @@ textarea {
 }
 
 .post-list,
-.user-list {
+.user-list,
+.article-list {
   display: grid;
   gap: 0.75rem;
+}
+
+.article-card {
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  padding: 1.25rem;
+  background: var(--surface);
+}
+
+.article-meta,
+.article-detail-meta {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.article-meta > span:last-child,
+.article-detail-meta > span:last-child {
+  display: grid;
+}
+
+.article-meta small,
+.article-detail-meta small {
+  color: var(--muted);
+}
+
+.article-link {
+  display: block;
+  margin-top: 1rem;
+}
+
+.article-link h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.65rem;
+}
+
+.article-link p {
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.article-link > span {
+  color: var(--brand);
+  font-weight: 750;
+}
+
+.article-detail {
+  width: min(100%, 45rem);
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.article-detail h1 {
+  margin: 0.65rem 0 1.25rem;
+  font-size: clamp(2.25rem, 6vw, 4rem);
+}
+
+.article-back {
+  display: inline-block;
+  margin-bottom: 2rem;
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.article-body {
+  margin-top: 2.25rem;
+  font-size: 1.1rem;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .post-card {

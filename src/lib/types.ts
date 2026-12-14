@@ -57,6 +57,23 @@ export type PostView = {
   author: PublicUser;
 };
 
+export type ArticleDocument = {
+  _id: ObjectId;
+  authorId: ObjectId;
+  title: string;
+  body: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type ArticleView = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  author: PublicUser;
+};
+
 export type CommentView = {
   id: string;
   text: string;

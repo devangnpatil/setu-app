@@ -37,6 +37,11 @@ export const commentSchema = z.object({
   text: z.string().trim().min(1).max(280),
 });
 
+export const articleSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  body: z.string().trim().min(1).max(10_000),
+});
+
 export const signupSchema = z.object({
   email: emailSchema,
   username: usernameSchema,
