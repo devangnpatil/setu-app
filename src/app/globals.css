@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --ink: #2a211c;
   --muted: #76685e;
   --surface: #ffffff;
@@ -14,6 +15,27 @@
   --success: #24683e;
   --success-soft: #e7f6ec;
   --shadow: 0 18px 50px rgba(71, 45, 31, 0.12);
+  --sidebar: rgba(255, 255, 255, 0.88);
+  --hero-card: rgba(255, 255, 255, 0.86);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f2ede8;
+  --muted: #b8ada4;
+  --surface: #1f1c1a;
+  --surface-soft: #171412;
+  --line: #3b342f;
+  --brand: #fb7a45;
+  --brand-dark: #ff956a;
+  --brand-soft: #4a291f;
+  --danger: #ff9b9b;
+  --danger-soft: #4a2424;
+  --success: #7ddca0;
+  --success-soft: #1f3c2b;
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  --sidebar: rgba(23, 20, 18, 0.88);
+  --hero-card: rgba(31, 28, 26, 0.86);
 }
 
 .edit-profile-card input[readonly] {
@@ -48,6 +70,9 @@ body {
     Arial, Helvetica, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
   line-height: 1.5;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
 }
 
 a {
@@ -220,7 +245,7 @@ h2 {
   border: 1px solid rgba(194, 65, 12, 0.15);
   border-radius: 1.6rem;
   padding: 1.5rem;
-  background: rgba(255, 255, 255, 0.86);
+  background: var(--hero-card);
   box-shadow: var(--shadow);
   transform: rotate(2deg);
 }
@@ -418,7 +443,7 @@ textarea {
   flex-direction: column;
   border-right: 1px solid var(--line);
   padding: 1.5rem 1rem;
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--sidebar);
   backdrop-filter: blur(14px);
 }
 
@@ -476,6 +501,62 @@ textarea {
 .logout-button {
   justify-content: flex-start;
   padding-left: 0.75rem;
+}
+
+.theme-toggle {
+  display: flex;
+}
+
+.theme-toggle-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  color: var(--muted);
+  background: var(--surface);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.theme-toggle-button:hover:not(:disabled) {
+  color: var(--ink);
+  border-color: var(--brand);
+}
+
+.theme-toggle-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.theme-toggle-button svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-toggle-auth {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 20;
+}
+
+.theme-toggle-auth .theme-toggle-button {
+  width: auto;
+  box-shadow: var(--shadow);
+}
+
+.theme-toggle-landing .theme-toggle-button {
+  width: auto;
 }
 
 .app-main {
@@ -1299,6 +1380,16 @@ textarea {
 }
 
 @media (max-width: 720px) {
+  .theme-toggle-landing .theme-toggle-button {
+    width: 2.75rem;
+    justify-content: center;
+    padding: 0.65rem;
+  }
+
+  .theme-toggle-landing .theme-toggle-label {
+    display: none;
+  }
+
   .landing-header nav > a:first-child {
     display: none;
   }
@@ -1390,6 +1481,17 @@ textarea {
     margin: 0;
     padding: 0;
     border: 0;
+  }
+
+  .theme-toggle-sidebar .theme-toggle-button {
+    width: 2.4rem;
+    min-height: 2.4rem;
+    justify-content: center;
+    padding: 0.45rem;
+  }
+
+  .theme-toggle-sidebar .theme-toggle-label {
+    display: none;
   }
 
   .sidebar-user {

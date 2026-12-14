@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export const instant = false;
 
@@ -14,6 +15,7 @@ export default async function LandingPage() {
       <header className="landing-header">
         <Logo />
         <nav aria-label="Account">
+          <ThemeToggle className="theme-toggle-landing" />
           <Link href="/login">Log in</Link>
           <Link className="button button-primary" href="/signup">
             Join Setu

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function AuthLayout({
   children,
@@ -14,7 +15,10 @@ export default function AuthLayout({
         </Link>
         <p>A thoughtful place to share and connect.</p>
       </div>
-      <div className="auth-panel">{children}</div>
+      <div className="auth-panel">
+        <ThemeToggle className="theme-toggle-auth" />
+        {children}
+      </div>
     </main>
   );
 }

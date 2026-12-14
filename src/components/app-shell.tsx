@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Logo } from "@/components/logo";
 import { NavIcon } from "@/components/icons";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const navigation = [
   { label: "Home", href: "/home", icon: "home" },
@@ -53,6 +54,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               @{session.user.username}
             </span>
           )}
+          <ThemeToggle className="theme-toggle-sidebar" />
           <button
             className="button button-ghost logout-button"
             type="button"
