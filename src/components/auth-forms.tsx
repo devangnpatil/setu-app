@@ -40,6 +40,7 @@ function ErrorNotice({
 export function LoginForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<FieldErrors>();
 
@@ -64,6 +65,17 @@ export function LoginForm() {
     router.refresh();
   }
 
+  async function googleLogin() {
+    setGoogleBusy(true);
+    setError("");
+    try {
+      await signIn("google", { callbackUrl: "/home" });
+    } catch {
+      setError("Could not start Google login. Please try again.");
+      setGoogleBusy(false);
+    }
+  }
+
   return (
     <form className="auth-form" onSubmit={submit}>
       <ErrorNotice message={error} errors={errors} />
@@ -85,6 +97,17 @@ export function LoginForm() {
       </div>
       <button className="button button-primary" disabled={busy}>
         {busy ? "Logging in…" : "Log in"}
+      </button>
+      <div className="auth-divider">
+        <span>or</span>
+      </div>
+      <button
+        type="button"
+        className="button button-secondary"
+        disabled={busy || googleBusy}
+        onClick={googleLogin}
+      >
+        {googleBusy ? "Connecting…" : "Continue with Google"}
       </button>
       <p className="muted">
         New to Setu? <Link href="/signup">Create an account</Link>

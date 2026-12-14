@@ -5,7 +5,7 @@ TypeScript, Auth.js, and MongoDB Atlas.
 
 ## Phase 1
 
-- Email/password sign up and login
+- Email/password and Google sign in
 - Secure password reset by email
 - Unique usernames and display names
 - People search by username or display name
@@ -40,7 +40,10 @@ indexes, atomic counters, and cursor pagination without browser SDK exposure.
    Atlas Network Access.
 4. Copy `.env.example` to `.env.local`.
 5. Fill in `MONGODB_URI`, `AUTH_SECRET`, `APP_URL`, and SMTP values.
-6. Start the app:
+6. Create a Google OAuth 2.0 Client ID. Add
+   `http://localhost:3000/api/auth/callback/google` as an authorized redirect
+   URI, then set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+7. Start the app:
 
    ```bash
    npm run dev
@@ -57,6 +60,8 @@ Open `http://localhost:3000`.
 | `AUTH_SECRET` | Random secret used to encrypt Auth.js session cookies |
 | `AUTH_URL` | Public app URL used by Auth.js |
 | `AUTH_TRUST_HOST` | Set to `true` for local and supported hosts |
+| `AUTH_GOOGLE_ID` | Google OAuth 2.0 client ID |
+| `AUTH_GOOGLE_SECRET` | Google OAuth 2.0 client secret |
 | `APP_URL` | Public app URL included in password reset emails |
 | `SMTP_HOST` | SMTP server hostname |
 | `SMTP_PORT` | SMTP port, normally `587` or `465` |
@@ -86,6 +91,7 @@ npm start         # run the production build
 - Create a production MongoDB Atlas cluster, database user, and network rules.
 - Configure a verified production SMTP sender and domain.
 - Set production `AUTH_SECRET`, `AUTH_URL`, and `APP_URL`.
+- Add the production callback URL to the Google OAuth client.
 - Add a production domain and configure HTTPS.
 - Add monitoring, backup/restore checks, abuse reporting, and moderation workflows.
 - Review Atlas retention and capacity before public launch.

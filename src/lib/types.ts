@@ -10,7 +10,9 @@ export type UserDocument = {
   website?: string;
   workExperience?: string;
   birthdate?: string;
-  passwordHash: string;
+  passwordHash?: string;
+  googleId?: string;
+  image?: string;
   createdAt: Date;
   updatedAt: Date;
 };
