@@ -46,6 +46,16 @@ export default function RootLayout({
           </noscript>
         )}
         <SessionProvider>{children}</SessionProvider>
+        <footer className="copyright">
+          <span>© 2026</span>
+          <a
+            href="https://work-kappa-azure.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Devang Patil
+          </a>
+        </footer>
         {containerId && (
           <Suspense fallback={null}>
             <GoogleAnalytics />
