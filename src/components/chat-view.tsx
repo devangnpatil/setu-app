@@ -1,0 +1,360 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import type {
+  ConversationView,
+  MessageView,
+} from "@/lib/types";
+
+function formatTime(value: string) {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+export function ChatView({ initialUsername }: { initialUsername?: string }) {
+  const { data: session } = useSession();
+  const [conversations, setConversations] = useState<ConversationView[]>([]);
+  const [selected, setSelected] = useState<ConversationView | null>(null);
+  const [messages, setMessages] = useState<MessageView[]>([]);
+  const [messageCursor, setMessageCursor] = useState<string | null>(null);
+  const [conversationCursor, setConversationCursor] = useState<string | null>(
+    null,
+  );
+  const [targetUsername, setTargetUsername] = useState("");
+  const [messageText, setMessageText] = useState("");
+  const [loadingConversations, setLoadingConversations] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
+  const loadConversations = useCallback(async (cursor?: string) => {
+    const params = cursor ? `?cursor=${cursor}` : "";
+    const response = await fetch(`/api/conversations${params}`);
+    if (!response.ok) {
+      setError("Could not load conversations.");
+      setLoadingConversations(false);
+      return;
+    }
+    const data = await response.json();
+    setConversations((current) =>
+      cursor ? [...current, ...data.items] : data.items,
+    );
+    setConversationCursor(data.nextCursor);
+    setLoadingConversations(false);
+  }, []);
+
+  const loadMessages = useCallback(
+    async (conversationId: string, cursor?: string, poll = false) => {
+      if (!poll) setLoadingMessages(true);
+      const params = cursor ? `?cursor=${cursor}` : "";
+      const response = await fetch(
+        `/api/conversations/${conversationId}/messages${params}`,
+      );
+      if (!poll) setLoadingMessages(false);
+      if (!response.ok) {
+        setError("Could not load messages.");
+        return;
+      }
+      const data = await response.json();
+      const nextItems = [...data.items].reverse() as MessageView[];
+
+      if (cursor) {
+        setMessages((current) => [...nextItems, ...current]);
+      } else if (poll) {
+        setMessages((current) => {
+          const merged = new Map(
+            [...current, ...nextItems].map((item) => [item.id, item]),
+          );
+          return [...merged.values()].sort(
+            (a, b) =>
+              new Date(a.createdAt).getTime() -
+              new Date(b.createdAt).getTime(),
+          );
+        });
+      } else {
+        setMessages(nextItems);
+      }
+      setMessageCursor(data.nextCursor);
+    },
+    [],
+  );
+
+  const startConversation = useCallback(
+    async (username: string) => {
+      setError("");
+      const response = await fetch("/api/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(data?.error ?? "Could not start this conversation.");
+        return;
+      }
+
+      const conversation = data.conversation as ConversationView;
+      setConversations((current) => [
+        conversation,
+        ...current.filter((item) => item.id !== conversation.id),
+      ]);
+      setSelected(conversation);
+      setMessages([]);
+      setMessageCursor(null);
+      setTargetUsername("");
+      await loadMessages(conversation.id);
+    },
+    [loadMessages],
+  );
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (initialUsername) {
+        startConversation(initialUsername);
+      } else {
+        loadConversations();
+      }
+    }, 0);
+    return () => clearTimeout(timeout);
+  }, [initialUsername, loadConversations, startConversation]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const interval = setInterval(
+      () => loadMessages(selected.id, undefined, true),
+      5_000,
+    );
+    return () => clearInterval(interval);
+  }, [loadMessages, selected]);
+
+  async function selectConversation(conversation: ConversationView) {
+    setSelected(conversation);
+    setMessages([]);
+    setMessageCursor(null);
+    setError("");
+    await loadMessages(conversation.id);
+  }
+
+  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || !messageText.trim()) return;
+    setSending(true);
+    setError("");
+    const response = await fetch(
+      `/api/conversations/${selected.id}/messages`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: messageText }),
+      },
+    );
+    const data = await response.json().catch(() => null);
+    setSending(false);
+    if (!response.ok) {
+      setError(data?.error ?? "Could not send your message.");
+      return;
+    }
+
+    const item = data.item as MessageView;
+    setMessages((current) => [...current, item]);
+    setMessageText("");
+    setConversations((current) =>
+      current
+        .map((conversation) =>
+          conversation.id === selected.id
+            ? {
+                ...conversation,
+                lastMessageText: item.text,
+                lastMessageAt: item.createdAt,
+                updatedAt: item.createdAt,
+              }
+            : conversation,
+        )
+        .sort(
+          (a, b) =>
+            new Date(b.updatedAt).getTime() -
+            new Date(a.updatedAt).getTime(),
+        ),
+    );
+  }
+
+  async function submitTarget(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await startConversation(targetUsername);
+  }
+
+  return (
+    <div className="chat-page">
+      <aside className="chat-sidebar">
+        <div className="chat-sidebar-heading">
+          <div>
+            <p className="eyebrow">Direct messages</p>
+            <h1>Chat</h1>
+          </div>
+        </div>
+        <form className="chat-new-form" onSubmit={submitTarget}>
+          <label className="sr-only" htmlFor="chat-username">
+            Username to message
+          </label>
+          <input
+            id="chat-username"
+            value={targetUsername}
+            onChange={(event) => setTargetUsername(event.target.value)}
+            placeholder="Message @username"
+            maxLength={30}
+            required
+          />
+          <button className="button button-primary" disabled={!targetUsername.trim()}>
+            Start
+          </button>
+        </form>
+
+        {loadingConversations ? (
+          <div className="loading-state">Loading conversations…</div>
+        ) : conversations.length === 0 ? (
+          <div className="empty-state chat-empty-list">
+            <h2>No conversations</h2>
+            <p>Enter a username to start chatting.</p>
+          </div>
+        ) : (
+          <div className="conversation-list">
+            {conversations.map((conversation) => (
+              <button
+                className={
+                  selected?.id === conversation.id
+                    ? "conversation-card active"
+                    : "conversation-card"
+                }
+                type="button"
+                key={conversation.id}
+                onClick={() => selectConversation(conversation)}
+              >
+                <div className="avatar" aria-hidden="true">
+                  {conversation.participant.displayName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <strong>{conversation.participant.displayName}</strong>
+                  <span className="muted">
+                    @{conversation.participant.username}
+                  </span>
+                  <p>
+                    {conversation.lastMessageText || "Start a conversation"}
+                  </p>
+                </div>
+              </button>
+            ))}
+            {conversationCursor && (
+              <button
+                className="button button-ghost"
+                type="button"
+                onClick={() => loadConversations(conversationCursor)}
+              >
+                Load more
+              </button>
+            )}
+          </div>
+        )}
+      </aside>
+
+      <section className="chat-thread" aria-label="Conversation">
+        {error && (
+          <div className="notice notice-error chat-error" role="alert">
+            {error}
+          </div>
+        )}
+        {!selected ? (
+          <div className="chat-placeholder">
+            <div className="section-icon" aria-hidden="true">
+              <span>✦</span>
+            </div>
+            <h2>Select a conversation</h2>
+            <p className="muted">
+              Choose a person from your conversations or start a new one.
+            </p>
+          </div>
+        ) : (
+          <>
+            <header className="chat-header">
+              <Link
+                href={`/profile/${selected.participant.username}`}
+                className="chat-person"
+              >
+                <div className="avatar" aria-hidden="true">
+                  {selected.participant.displayName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <strong>{selected.participant.displayName}</strong>
+                  <span className="muted">@{selected.participant.username}</span>
+                </div>
+              </Link>
+            </header>
+            <div className="chat-messages" aria-live="polite">
+              {loadingMessages && messages.length === 0 ? (
+                <div className="loading-state">Loading messages…</div>
+              ) : messages.length === 0 ? (
+                <div className="empty-state">
+                  <h2>Say hello</h2>
+                  <p>This is the beginning of your conversation.</p>
+                </div>
+              ) : (
+                <>
+                  {messageCursor && (
+                    <button
+                      className="button button-ghost load-more"
+                      type="button"
+                      onClick={() =>
+                        loadMessages(selected.id, messageCursor)
+                      }
+                    >
+                      Load earlier messages
+                    </button>
+                  )}
+                  {messages.map((message) => {
+                    const mine = message.senderId === session?.user?.id;
+                    return (
+                      <div
+                        className={mine ? "chat-message mine" : "chat-message"}
+                        key={message.id}
+                      >
+                        <p>{message.text}</p>
+                        <time dateTime={message.createdAt}>
+                          {formatTime(message.createdAt)}
+                        </time>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+            <form className="chat-composer" onSubmit={sendMessage}>
+              <label className="sr-only" htmlFor="message-text">
+                Message
+              </label>
+              <textarea
+                id="message-text"
+                value={messageText}
+                onChange={(event) => setMessageText(event.target.value)}
+                maxLength={1000}
+                rows={2}
+                placeholder="Write a message…"
+                required
+              />
+              <button
+                className="button button-primary"
+                disabled={!messageText.trim() || sending}
+              >
+                {sending ? "Sending…" : "Send"}
+              </button>
+            </form>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

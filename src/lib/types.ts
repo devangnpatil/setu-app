@@ -1,0 +1,97 @@
+import type { ObjectId } from "mongodb";
+
+export type UserDocument = {
+  _id: ObjectId;
+  email: string;
+  username: string;
+  displayName: string;
+  bio?: string;
+  location?: string;
+  website?: string;
+  workExperience?: string;
+  birthdate?: string;
+  passwordHash: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type PostDocument = {
+  _id: ObjectId;
+  authorId: ObjectId;
+  text: string;
+  likeCount: number;
+  commentCount: number;
+  createdAt: Date;
+};
+
+export type CommentDocument = {
+  _id: ObjectId;
+  postId: ObjectId;
+  authorId: ObjectId;
+  text: string;
+  createdAt: Date;
+};
+
+export type PublicUser = {
+  id: string;
+  username: string;
+  displayName: string;
+  bio?: string;
+  location?: string;
+  website?: string;
+  workExperience?: string;
+  birthdate?: string;
+  joinedAt?: string;
+  isFollowing?: boolean;
+};
+
+export type PostView = {
+  id: string;
+  text: string;
+  createdAt: string;
+  likeCount: number;
+  commentCount: number;
+  likedByViewer: boolean;
+  author: PublicUser;
+};
+
+export type CommentView = {
+  id: string;
+  text: string;
+  createdAt: string;
+  author: PublicUser;
+};
+
+export type ConversationDocument = {
+  _id: ObjectId;
+  participantKey: string;
+  participantIds: ObjectId[];
+  updatedAt: Date;
+  lastMessageText?: string;
+  lastMessageAt?: Date;
+};
+
+export type MessageDocument = {
+  _id: ObjectId;
+  conversationId: ObjectId;
+  senderId: ObjectId;
+  text: string;
+  createdAt: Date;
+  readBy: ObjectId[];
+};
+
+export type ConversationView = {
+  id: string;
+  participant: PublicUser;
+  updatedAt: string;
+  lastMessageText?: string;
+  lastMessageAt?: string;
+};
+
+export type MessageView = {
+  id: string;
+  text: string;
+  createdAt: string;
+  senderId: string;
+};
+

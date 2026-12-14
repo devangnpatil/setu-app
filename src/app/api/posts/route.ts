@@ -1,0 +1,130 @@
+import { ObjectId } from "mongodb";
+import { auth } from "@/auth";
+import { getDb } from "@/lib/db";
+import { apiError, readJson, validationError } from "@/lib/api";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { postSchema } from "@/lib/validation";
+import type { PostDocument, PostView, UserDocument } from "@/lib/types";
+
+export async function GET(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) return apiError("Please sign in.", 401);
+
+  const url = new URL(request.url);
+  const cursor = url.searchParams.get("cursor");
+  let cursorId: ObjectId | undefined;
+
+  if (cursor) {
+    try {
+      cursorId = new ObjectId(cursor);
+    } catch {
+      return apiError("Invalid pagination cursor.", 400);
+    }
+  }
+
+  const db = await getDb();
+  const query = cursorId ? { _id: { $lt: cursorId } } : {};
+  const posts = await db
+    .collection<PostDocument>("posts")
+    .find(query)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(20)
+    .toArray();
+
+  const authorIds = [...new Set(posts.map((post) => post.authorId.toString()))];
+  const authors = await db
+    .collection<UserDocument>("users")
+    .find({ _id: { $in: authorIds.map((id) => new ObjectId(id)) } })
+    .toArray();
+  const authorMap = new Map(
+    authors.map((author) => [
+      author._id.toString(),
+      {
+        id: author._id.toString(),
+        username: author.username,
+        displayName: author.displayName,
+      },
+    ]),
+  );
+
+  const liked = await db
+    .collection("likes")
+    .find({
+      userId: new ObjectId(session.user.id),
+      postId: { $in: posts.map((post) => post._id) },
+    })
+    .toArray();
+  const likedIds = new Set(liked.map((like) => like.postId.toString()));
+
+  const items: PostView[] = posts.map((post) => ({
+    id: post._id.toString(),
+    text: post.text,
+    createdAt: post.createdAt.toISOString(),
+    likeCount: post.likeCount,
+    commentCount: post.commentCount,
+    likedByViewer: likedIds.has(post._id.toString()),
+    author: authorMap.get(post.authorId.toString()) ?? {
+      id: post.authorId.toString(),
+      username: "unknown",
+      displayName: "Unknown user",
+    },
+  }));
+
+  return Response.json({
+    items,
+    nextCursor:
+      posts.length === 20 ? posts[posts.length - 1]._id.toString() : null,
+  });
+}
+
+export async function POST(request: Request) {
+  const session = await auth();
+  if (!session?.user?.id) return apiError("Please sign in.", 401);
+
+  if (
+    !(await checkRateLimit(
+      "create-post",
+      session.user.id,
+      20,
+      60_000,
+    ))
+  ) {
+    return apiError("You are posting too quickly. Please slow down.", 429);
+  }
+
+  const body = await readJson(request);
+  const parsed = postSchema.safeParse(body);
+  if (!parsed.success) return validationError(parsed.error);
+
+  const db = await getDb();
+  const post = {
+    authorId: new ObjectId(session.user.id),
+    text: parsed.data.text,
+    likeCount: 0,
+    commentCount: 0,
+    createdAt: new Date(),
+  };
+  const result = await db
+    .collection<Omit<PostDocument, "_id">>("posts")
+    .insertOne(post);
+
+  return Response.json(
+    {
+      item: {
+        id: result.insertedId.toString(),
+        text: post.text,
+        createdAt: post.createdAt.toISOString(),
+        likeCount: 0,
+        commentCount: 0,
+        likedByViewer: false,
+        author: {
+          id: session.user.id,
+          username: session.user.username,
+          displayName: session.user.name ?? session.user.username,
+        },
+      } satisfies PostView,
+    },
+    { status: 201 },
+  );
+}
+

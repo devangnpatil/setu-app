@@ -1,0 +1,306 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import type { CommentView, PostView } from "@/lib/types";
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+function PostCard({
+  post,
+  onCommentAdded,
+}: {
+  post: PostView;
+  onCommentAdded: (postId: string) => void;
+}) {
+  const [liked, setLiked] = useState(post.likedByViewer);
+  const [likeCount, setLikeCount] = useState(post.likeCount);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [comments, setComments] = useState<CommentView[]>([]);
+  const [commentCursor, setCommentCursor] = useState<string | null>(null);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [error, setError] = useState("");
+
+  async function toggleLike() {
+    setError("");
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikeCount((count) => count + (nextLiked ? 1 : -1));
+    const response = await fetch(`/api/posts/${post.id}/like`, {
+      method: nextLiked ? "POST" : "DELETE",
+    });
+    if (!response.ok) {
+      setLiked(!nextLiked);
+      setLikeCount((count) => count + (nextLiked ? -1 : 1));
+      setError("Could not update your like.");
+    }
+  }
+
+  async function loadComments(cursor?: string) {
+    setCommentsLoading(true);
+    setError("");
+    const params = cursor ? `?cursor=${cursor}` : "";
+    const response = await fetch(`/api/posts/${post.id}/comments${params}`);
+    setCommentsLoading(false);
+    if (!response.ok) {
+      setError("Could not load comments.");
+      return;
+    }
+    const data = await response.json();
+    setComments((current) =>
+      cursor ? [...current, ...data.items] : data.items,
+    );
+    setCommentCursor(data.nextCursor);
+  }
+
+  async function openComments() {
+    const next = !commentsOpen;
+    setCommentsOpen(next);
+    if (next && comments.length === 0) await loadComments();
+  }
+
+  async function addComment(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const response = await fetch(`/api/posts/${post.id}/comments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: commentText }),
+    });
+    if (!response.ok) {
+      setError("Could not add your comment.");
+      return;
+    }
+    const data = await response.json();
+    setComments((current) => [data.item, ...current]);
+    setCommentText("");
+    onCommentAdded(post.id);
+  }
+
+  return (
+    <article className="post-card">
+      <div className="post-head">
+        <div className="avatar" aria-hidden="true">
+          {post.author.displayName.charAt(0).toUpperCase()}
+        </div>
+        <div>
+          <strong>{post.author.displayName}</strong>
+          <span className="muted">@{post.author.username}</span>
+        </div>
+        <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+      </div>
+      <p className="post-text">{post.text}</p>
+      {error && (
+        <div className="notice notice-error" role="alert">
+          {error}
+        </div>
+      )}
+      <div className="post-actions">
+        <button
+          className={liked ? "action active" : "action"}
+          type="button"
+          aria-pressed={liked}
+          onClick={toggleLike}
+        >
+          <span aria-hidden="true">{liked ? "♥" : "♡"}</span>
+          {likeCount} {likeCount === 1 ? "like" : "likes"}
+        </button>
+        <button
+          className="action"
+          type="button"
+          aria-expanded={commentsOpen}
+          onClick={openComments}
+        >
+          <span aria-hidden="true">◌</span>
+          {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
+        </button>
+      </div>
+      {commentsOpen && (
+        <div className="comments-panel">
+          <form className="comment-form" onSubmit={addComment}>
+            <label className="sr-only" htmlFor={`comment-${post.id}`}>
+              Add a comment
+            </label>
+            <textarea
+              id={`comment-${post.id}`}
+              value={commentText}
+              onChange={(event) => setCommentText(event.target.value)}
+              maxLength={280}
+              rows={2}
+              placeholder="Add a comment…"
+              required
+            />
+            <button
+              className="button button-secondary"
+              disabled={!commentText.trim()}
+            >
+              Comment
+            </button>
+          </form>
+          {commentsLoading && comments.length === 0 && (
+            <p className="muted">Loading comments…</p>
+          )}
+          {!commentsLoading && comments.length === 0 && (
+            <p className="muted">No comments yet. Start the conversation.</p>
+          )}
+          <div className="comment-list">
+            {comments.map((comment) => (
+              <div className="comment" key={comment.id}>
+                <strong>{comment.author.displayName}</strong>
+                <span className="muted">@{comment.author.username}</span>
+                <p>{comment.text}</p>
+              </div>
+            ))}
+          </div>
+          {commentCursor && (
+            <button
+              className="button button-ghost"
+              type="button"
+              onClick={() => loadComments(commentCursor)}
+              disabled={commentsLoading}
+            >
+              {commentsLoading ? "Loading…" : "Load more"}
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+export function Feed() {
+  const [posts, setPosts] = useState<PostView[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState("");
+  const [text, setText] = useState("");
+
+  const load = useCallback(async (nextCursor?: string) => {
+    if (nextCursor) setLoadingMore(true);
+    const params = nextCursor ? `?cursor=${nextCursor}` : "";
+    const response = await fetch(`/api/posts${params}`);
+    if (nextCursor) setLoadingMore(false);
+    if (!response.ok) {
+      setError("Could not load the feed.");
+      setLoading(false);
+      return;
+    }
+    const data = await response.json();
+    setPosts((current) =>
+      nextCursor ? [...current, ...data.items] : data.items,
+    );
+    setCursor(data.nextCursor);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => load(), 0);
+    return () => clearTimeout(timeout);
+  }, [load]);
+
+  async function createPost(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    const response = await fetch("/api/posts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (!response.ok) {
+      setError("Could not publish your post.");
+      return;
+    }
+    const data = await response.json();
+    setPosts((current) => [data.item, ...current]);
+    setText("");
+  }
+
+  function commentAdded(postId: string) {
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === postId
+          ? { ...post, commentCount: post.commentCount + 1 }
+          : post,
+      ),
+    );
+  }
+
+  return (
+    <div className="content-column">
+      <section className="page-heading">
+        <div>
+          <p className="eyebrow">Your community</p>
+          <h1>Home</h1>
+          <p className="muted">Share a thought and see what is happening.</p>
+        </div>
+      </section>
+      <form className="composer" onSubmit={createPost}>
+        <label htmlFor="post-text">Create a post</label>
+        <textarea
+          id="post-text"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={280}
+          rows={4}
+          placeholder="What is on your mind?"
+          required
+        />
+        <div className="composer-footer">
+          <span className={text.length > 260 ? "count warning" : "count"}>
+            {text.length}/280
+          </span>
+          <button
+            className="button button-primary"
+            disabled={!text.trim() || text.length > 280}
+          >
+            Post
+          </button>
+        </div>
+      </form>
+      {error && (
+        <div className="notice notice-error" role="alert">
+          {error}
+        </div>
+      )}
+      {loading ? (
+        <div className="loading-state" role="status">
+          Loading the feed…
+        </div>
+      ) : posts.length === 0 ? (
+        <div className="empty-state">
+          <h2>The feed is quiet</h2>
+          <p>Be the first to publish something.</p>
+        </div>
+      ) : (
+        <div className="post-list">
+          {posts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              onCommentAdded={commentAdded}
+            />
+          ))}
+          {cursor && (
+            <button
+              className="button button-secondary load-more"
+              type="button"
+              onClick={() => load(cursor)}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Loading…" : "Load more"}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+

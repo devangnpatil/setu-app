@@ -1,0 +1,307 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import type { PostView, PublicUser } from "@/lib/types";
+
+type Tab = "Posts" | "Replies" | "Reposts" | "Media";
+
+function formatJoined(value?: string) {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("en", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+function formatPostDate(value: string) {
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+function formatBirthdate(value?: string) {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("en", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(`${value}T00:00:00`));
+}
+
+export function ProfileView({ username }: { username: string }) {
+  const { data: session } = useSession();
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [posts, setPosts] = useState<PostView[]>([]);
+  const [postCount, setPostCount] = useState(0);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>("Posts");
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState("");
+  const [followError, setFollowError] = useState("");
+
+  const load = useCallback(
+    async (nextCursor?: string) => {
+      if (nextCursor) setLoadingMore(true);
+      const params = nextCursor ? `?cursor=${nextCursor}` : "";
+      const response = await fetch(`/api/users/${username}${params}`);
+      if (nextCursor) setLoadingMore(false);
+      if (!response.ok) {
+        setError("Could not load this profile.");
+        setLoading(false);
+        return;
+      }
+      const data = await response.json();
+      setUser(data.user);
+      setPostCount(data.postCount);
+      setFollowerCount(data.followerCount);
+      setFollowingCount(data.followingCount);
+      setIsFollowing(data.isFollowing);
+      setPosts((current) =>
+        nextCursor ? [...current, ...data.items] : data.items,
+      );
+      setCursor(data.nextCursor);
+      setLoading(false);
+    },
+    [username],
+  );
+
+  useEffect(() => {
+    const timeout = setTimeout(() => load(), 0);
+    return () => clearTimeout(timeout);
+  }, [load]);
+
+  async function toggleFollow() {
+    if (!user) return;
+    setFollowBusy(true);
+    setFollowError("");
+    const nextFollowing = !isFollowing;
+    setIsFollowing(nextFollowing);
+    setFollowerCount((count) => count + (nextFollowing ? 1 : -1));
+
+    const response = await fetch(`/api/users/${user.username}/follow`, {
+      method: nextFollowing ? "POST" : "DELETE",
+    });
+    setFollowBusy(false);
+
+    if (!response.ok) {
+      setIsFollowing(!nextFollowing);
+      setFollowerCount((count) => count + (nextFollowing ? -1 : 1));
+      setFollowError("Could not update your follow.");
+    }
+  }
+
+  if (loading) {
+    return <div className="loading-state">Loading profile…</div>;
+  }
+  if (error) {
+    return (
+      <>
+        <div className="notice notice-error" role="alert">
+          {error}
+        </div>
+        {followError && (
+          <div className="notice notice-error profile-follow-error" role="alert">
+            {followError}
+          </div>
+        )}
+      </>
+    );
+  }
+  if (!user) return null;
+
+  const isOwnProfile = session?.user?.username === user.username;
+  const tabs: Tab[] = ["Posts", "Replies", "Reposts", "Media"];
+
+  return (
+    <div className="profile-page">
+      <div className="profile-main">
+        <header className="profile-titlebar">
+          <Link href="/home" aria-label="Back to home">
+            ←
+          </Link>
+          <div>
+            <h1>{user.displayName}</h1>
+            <span>{postCount} posts</span>
+          </div>
+        </header>
+
+        <section className="profile-hero" aria-label={`${user.displayName}'s profile`}>
+          <div className="profile-cover" aria-hidden="true">
+            <span>SETU</span>
+          </div>
+          <div className="profile-identity">
+            <div className="profile-avatar" aria-hidden="true">
+              {user.displayName.charAt(0).toUpperCase()}
+            </div>
+            {isOwnProfile && (
+              <Link
+                className="button button-secondary profile-action"
+                href="/profile/edit"
+              >
+                Edit profile
+              </Link>
+            )}
+            {!isOwnProfile && (
+              <div className="profile-actions">
+                <button
+                  className={
+                    isFollowing
+                      ? "button button-secondary profile-action"
+                      : "button button-primary profile-action"
+                  }
+                  type="button"
+                  onClick={toggleFollow}
+                  disabled={followBusy}
+                >
+                  {followBusy ? "Saving…" : isFollowing ? "Following" : "Follow"}
+                </button>
+                <Link
+                  className="button button-secondary profile-action"
+                  href={`/chat?user=${encodeURIComponent(user.username)}`}
+                >
+                  Message
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="profile-details">
+            <h2>{user.displayName}</h2>
+            <p className="profile-username">@{user.username}</p>
+            {user.bio && <p className="profile-bio">{user.bio}</p>}
+            {user.location && (
+              <p className="profile-meta">
+                <span aria-hidden="true">⌖</span> {user.location}
+              </p>
+            )}
+            {user.website && (
+              <a
+                className="profile-meta profile-link"
+                href={user.website}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span aria-hidden="true">↗</span> {user.website}
+              </a>
+            )}
+            {user.workExperience && (
+              <p className="profile-meta">
+                <span aria-hidden="true">▣</span> {user.workExperience}
+              </p>
+            )}
+            {user.birthdate && (
+              <p className="profile-meta">
+                <span aria-hidden="true">◇</span> Born{" "}
+                {formatBirthdate(user.birthdate)}
+              </p>
+            )}
+            {user.joinedAt && (
+              <p className="profile-meta">
+                <span aria-hidden="true">◷</span> Joined {formatJoined(user.joinedAt)}
+              </p>
+            )}
+            <div className="profile-counts">
+              <span>
+                <strong>{postCount}</strong> Posts
+              </span>
+              <span>
+                <strong>{followerCount}</strong> Followers
+              </span>
+              <span>
+                <strong>{followingCount}</strong> Following
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div className="profile-tabs" role="tablist" aria-label="Profile sections">
+          {tabs.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
+              className={activeTab === tab ? "active" : undefined}
+              onClick={() => setActiveTab(tab)}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        {activeTab !== "Posts" ? (
+          <div className="empty-state">
+            <h2>No {activeTab.toLowerCase()} yet</h2>
+            <p>{user.displayName} has not added any {activeTab.toLowerCase()}.</p>
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="empty-state">
+            <h2>No posts yet</h2>
+            <p>{user.displayName} has not published anything.</p>
+          </div>
+        ) : (
+          <div className="profile-post-list">
+            {posts.map((post) => (
+              <article className="profile-post" key={post.id}>
+                <div className="profile-post-author">
+                  <div className="avatar" aria-hidden="true">
+                    {post.author.displayName.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <strong>{post.author.displayName}</strong>
+                    <span className="muted">
+                      @{post.author.username} · {formatPostDate(post.createdAt)}
+                    </span>
+                  </div>
+                </div>
+                <p className="post-text">{post.text}</p>
+                <div className="post-actions">
+                  <span>{post.likeCount} likes</span>
+                  <span>{post.commentCount} comments</span>
+                </div>
+              </article>
+            ))}
+            {cursor && (
+              <button
+                className="button button-secondary load-more"
+                type="button"
+                onClick={() => load(cursor)}
+                disabled={loadingMore}
+              >
+                {loadingMore ? "Loading…" : "Load more"}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <aside className="profile-discovery" aria-label="Profile discovery">
+        <div className="discovery-card">
+          <p className="eyebrow">Discover</p>
+          <h2>Find your people</h2>
+          <p className="muted">
+            Search for people by username or display name.
+          </p>
+          <Link className="button button-primary" href="/search">
+            Explore Setu
+          </Link>
+        </div>
+        <div className="discovery-card discovery-note">
+          <h2>About Setu</h2>
+          <p className="muted">
+            A simple place for text posts, thoughtful replies, and community.
+          </p>
+        </div>
+      </aside>
+    </div>
+  );
+}
