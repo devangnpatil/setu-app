@@ -206,7 +206,7 @@ function PostCard({
           onClick={toggleLike}
         >
           <span className="action-heart" aria-hidden="true">
-            {liked ? "♥" : "♡"}
+            <NavIcon name="heart" size={21} filled={liked} />
           </span>
           {likeCount}
         </button>
@@ -218,7 +218,7 @@ function PostCard({
           title="Show comments"
           onClick={openComments}
         >
-          <NavIcon name="comment" size={18} />
+          <NavIcon name="comment" size={21} />
           {post.commentCount}
         </button>
         <span className="post-view-count">

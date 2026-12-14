@@ -135,7 +135,7 @@ export function ArticleInteractions({
           onClick={toggleLike}
         >
           <span className="action-heart" aria-hidden="true">
-            {liked ? "♥" : "♡"}
+            <NavIcon name="heart" size={21} filled={liked} />
           </span>
         </button>
         <button
@@ -146,7 +146,7 @@ export function ArticleInteractions({
           title="Show comments"
           onClick={openComments}
         >
-          <NavIcon name="comment" size={18} />
+          <NavIcon name="comment" size={21} />
         </button>
         <button type="button" className="action" onClick={copyLink}>
           <span aria-hidden="true">↗</span>

@@ -1053,10 +1053,14 @@ textarea {
 
 .action-heart {
   color: #e11d48;
+  display: inline-flex;
 }
 
 .action svg {
+  width: 1.35rem;
+  height: 1.35rem;
   flex: 0 0 auto;
+  stroke-width: 2.1;
 }
 
 .action:hover,
