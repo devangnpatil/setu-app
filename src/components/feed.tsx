@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import type { CommentView, PostView } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
 import { NavIcon } from "@/components/icons";
+import { i18n } from "@/lib/i18n";
 
 function formatViewCount(value: number) {
   return new Intl.NumberFormat("en", {
@@ -53,7 +54,7 @@ function PostCard({
     if (!response.ok) {
       setLiked(!nextLiked);
       setLikeCount((count) => count + (nextLiked ? -1 : 1));
-      setError("Could not update your like.");
+      setError(i18n.posts.updateLikeError);
     }
 
   }
@@ -70,7 +71,7 @@ function PostCard({
     );
     if (!response.ok) {
       setIsFollowing(!nextFollowing);
-      setError("Could not update your follow.");
+      setError(i18n.posts.updateFollowError);
     }
     setFollowBusy(false);
   }
@@ -82,7 +83,7 @@ function PostCard({
       method: "DELETE",
     });
     if (!response.ok) {
-      setError("Could not delete your post.");
+      setError(i18n.posts.deleteError);
       setDeleteBusy(false);
       return;
     }
@@ -96,7 +97,7 @@ function PostCard({
     const response = await fetch(`/api/posts/${post.id}/comments${params}`);
     setCommentsLoading(false);
     if (!response.ok) {
-      setError("Could not load comments.");
+      setError(i18n.posts.loadCommentsError);
       return;
     }
     const data = await response.json();
@@ -121,7 +122,7 @@ function PostCard({
       body: JSON.stringify({ text: commentText }),
     });
     if (!response.ok) {
-      setError("Could not add your comment.");
+      setError(i18n.posts.addCommentError);
       return;
     }
     const data = await response.json();
@@ -155,8 +156,8 @@ function PostCard({
               type="button"
               className="button button-secondary post-delete-button"
               disabled={deleteBusy}
-              aria-label="Delete post"
-              title="Delete post"
+              aria-label={i18n.posts.deletePost}
+              title={i18n.posts.deletePost}
               onClick={() => setDeleteConfirmOpen(true)}
             >
               <NavIcon name="delete" size={17} />
@@ -173,10 +174,10 @@ function PostCard({
               onClick={toggleFollow}
             >
               {followBusy
-                ? "Saving…"
+                ? i18n.common.saving
                 : isFollowing
-                  ? "Following"
-                  : "Follow"}
+                  ? i18n.common.following
+                  : i18n.common.follow}
             </button>
           )}
           <time dateTime={post.createdAt}>
@@ -201,8 +202,10 @@ function PostCard({
           className={liked ? "action active" : "action"}
           type="button"
           aria-pressed={liked}
-          aria-label={liked ? "Unlike post" : "Like post"}
-          title={liked ? "Unlike post" : "Like post"}
+          aria-label={
+            liked ? i18n.posts.unlikeAria : i18n.posts.likeAria
+          }
+          title={liked ? i18n.posts.unlikeAria : i18n.posts.likeAria}
           onClick={toggleLike}
         >
           <span className="action-heart" aria-hidden="true">
@@ -214,8 +217,8 @@ function PostCard({
           className="action"
           type="button"
           aria-expanded={commentsOpen}
-          aria-label="Show comments"
-          title="Show comments"
+          aria-label={i18n.posts.showCommentsAria}
+          title={i18n.posts.showCommentsAria}
           onClick={openComments}
         >
           <NavIcon name="comment" size={21} />
@@ -223,14 +226,14 @@ function PostCard({
         </button>
         <span className="post-view-count">
           <b>{formatViewCount(post.viewCount)}</b>{" "}
-          {post.viewCount === 1 ? "View" : "Views"}
+          {post.viewCount === 1 ? i18n.common.view : i18n.common.views}
         </span>
       </div>
       {commentsOpen && (
         <div className="comments-panel">
           <form className="comment-form" onSubmit={addComment}>
             <label className="sr-only" htmlFor={`comment-${post.id}`}>
-              Add a comment
+              {i18n.posts.addComment}
             </label>
             <textarea
               id={`comment-${post.id}`}
@@ -238,21 +241,21 @@ function PostCard({
               onChange={(event) => setCommentText(event.target.value)}
               maxLength={280}
               rows={2}
-              placeholder="Add a comment…"
+              placeholder={i18n.posts.addCommentPlaceholder}
               required
             />
             <button
               className="button button-secondary"
               disabled={!commentText.trim()}
             >
-              Reply
+              {i18n.posts.reply}
             </button>
           </form>
           {commentsLoading && comments.length === 0 && (
-            <p className="muted">Loading comments…</p>
+            <p className="muted">{i18n.posts.loadingComments}</p>
           )}
           {!commentsLoading && comments.length === 0 && (
-            <p className="muted">No comments yet. Start the conversation.</p>
+            <p className="muted">{i18n.posts.noComments}</p>
           )}
           <div className="comment-list">
             {comments.map((comment) => (
@@ -270,7 +273,9 @@ function PostCard({
               onClick={() => loadComments(commentCursor)}
               disabled={commentsLoading}
             >
-              {commentsLoading ? "Loading…" : "Load more"}
+              {commentsLoading
+                ? i18n.common.loading
+                : i18n.common.loadMore}
             </button>
           )}
         </div>
@@ -293,7 +298,7 @@ export function Feed() {
     const response = await fetch(`/api/posts${params}`);
     if (nextCursor) setLoadingMore(false);
     if (!response.ok) {
-      setError("Could not load the feed.");
+      setError(i18n.posts.loadError);
       setLoading(false);
       return;
     }
@@ -319,7 +324,7 @@ export function Feed() {
       body: JSON.stringify({ text }),
     });
     if (!response.ok) {
-      setError("Could not publish your post.");
+      setError(i18n.posts.publishError);
       return;
     }
 
@@ -347,7 +352,7 @@ export function Feed() {
       <section className="page-heading">
         <div>
           <p className="eyebrow">Your community</p>
-          <h1>Home</h1>
+          <h1>{i18n.nav.home}</h1>
           <p className="muted">Share a thought and see what is happening.</p>
         </div>
       </section>
@@ -358,7 +363,7 @@ export function Feed() {
           onChange={(event) => setText(event.target.value)}
           maxLength={280}
           rows={4}
-          placeholder="What is on your mind?"
+          placeholder={i18n.posts.createPrompt}
           required
         />
         <div className="composer-footer">
@@ -369,7 +374,7 @@ export function Feed() {
             className="button button-primary"
             disabled={!text.trim() || text.length > 280}
           >
-            Post
+            {i18n.posts.post}
           </button>
         </div>
       </form>
@@ -380,12 +385,12 @@ export function Feed() {
       )}
       {loading ? (
         <div className="loading-state" role="status">
-          Loading the feed…
+          {i18n.posts.loadingFeed}
         </div>
       ) : posts.length === 0 ? (
         <div className="empty-state">
-          <h2>The feed is quiet</h2>
-          <p>Be the first to publish something.</p>
+          <h2>{i18n.posts.feedQuiet}</h2>
+          <p>{i18n.posts.feedEmpty}</p>
         </div>
       ) : (
         <div className="post-list">
@@ -404,7 +409,9 @@ export function Feed() {
               onClick={() => load(cursor)}
               disabled={loadingMore}
             >
-              {loadingMore ? "Loading…" : "Load more"}
+              {loadingMore
+                ? i18n.common.loading
+                : i18n.common.loadMore}
             </button>
           )}
         </div>

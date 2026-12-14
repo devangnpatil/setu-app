@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { createNotification } from "@/lib/notifications";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -9,7 +10,7 @@ type Params = { params: Promise<{ username: string }> };
 
 export async function POST(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { username } = await params;
 
   if (
@@ -22,11 +23,11 @@ export async function POST(request: Request, { params }: Params) {
   const target = await db.collection("users").findOne({
     username: username.toLowerCase(),
   });
-  if (!target) return apiError("User not found.", 404);
+  if (!target) return apiError(i18n.errors.userNotFound, 404);
 
   const followerId = new ObjectId(session.user.id);
   if (target._id.equals(followerId)) {
-    return apiError("You cannot follow yourself.", 400);
+    return apiError(i18n.errors.cannotFollowSelf, 400);
   }
 
   try {
@@ -53,7 +54,7 @@ export async function POST(request: Request, { params }: Params) {
 
 export async function DELETE(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { username } = await params;
 
   if (
@@ -66,7 +67,7 @@ export async function DELETE(request: Request, { params }: Params) {
   const target = await db.collection("users").findOne({
     username: username.toLowerCase(),
   });
-  if (!target) return apiError("User not found.", 404);
+  if (!target) return apiError(i18n.errors.userNotFound, 404);
 
   await db.collection("follows").deleteOne({
     followerId: new ObjectId(session.user.id),

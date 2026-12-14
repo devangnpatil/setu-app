@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { PublicUser } from "@/lib/types";
+import { i18n } from "@/lib/i18n";
 
 type FollowMode = "following" | "followers";
 
@@ -27,7 +28,7 @@ export function FollowList() {
       setLoading(false);
 
       if (!response.ok) {
-        setError("Could not load your follow list.");
+        setError(i18n.follow.loadError);
         return;
       }
       const data = await response.json();
@@ -65,7 +66,7 @@ export function FollowList() {
             : item,
         ),
       );
-      setError("Could not update your follow.");
+      setError(i18n.follow.updateError);
     } else if (mode === "following" && !nextFollowing) {
       setUsers((current) =>
         current.filter((item) => item.id !== user.id),
@@ -84,12 +85,16 @@ export function FollowList() {
       <section className="page-heading">
         <div>
           <p className="eyebrow">Your network</p>
-          <h1>Follow</h1>
+          <h1>{i18n.nav.follow}</h1>
           <p className="muted">Manage the people you follow and your followers.</p>
         </div>
       </section>
 
-      <div className="follow-tabs" role="tablist" aria-label="Follow lists">
+      <div
+        className="follow-tabs"
+        role="tablist"
+        aria-label={i18n.follow.followListsAria}
+      >
         {(["following", "followers"] as FollowMode[]).map((item) => (
           <button
             type="button"
@@ -99,7 +104,9 @@ export function FollowList() {
             className={mode === item ? "active" : undefined}
             onClick={() => changeMode(item)}
           >
-            {item === "following" ? "Following" : "Followers"}
+            {item === "following"
+              ? i18n.follow.followingTab
+              : i18n.follow.followersTab}
           </button>
         ))}
       </div>
@@ -111,19 +118,23 @@ export function FollowList() {
       )}
       {loading ? (
         <div className="loading-state" role="status">
-          Loading…
+          {i18n.common.loading}
         </div>
       ) : users.length === 0 ? (
         <div className="empty-state">
-          <h2>{mode === "following" ? "Not following anyone" : "No followers yet"}</h2>
+          <h2>
+            {mode === "following"
+              ? i18n.follow.notFollowingAnyone
+              : i18n.follow.noFollowers}
+          </h2>
           <p>
             {mode === "following"
-              ? "Find people on Explore to start building your network."
-              : "When people follow you, they will appear here."}
+              ? i18n.follow.notFollowingDescription
+              : i18n.follow.noFollowersDescription}
           </p>
           {mode === "following" && (
             <Link className="button button-primary" href="/search">
-              Explore Setu
+              {i18n.follow.exploreSetu}
             </Link>
           )}
         </div>
@@ -152,7 +163,9 @@ export function FollowList() {
                 type="button"
                 onClick={() => toggleFollow(user)}
               >
-                {user.isFollowing ? "Following" : "Follow"}
+                {user.isFollowing
+                  ? i18n.common.following
+                  : i18n.common.follow}
               </button>
             </div>
           ))}
@@ -163,7 +176,9 @@ export function FollowList() {
               onClick={() => load(mode, cursor)}
               disabled={loadingMore}
             >
-              {loadingMore ? "Loading…" : "Load more"}
+              {loadingMore
+                ? i18n.common.loading
+                : i18n.common.loadMore}
             </button>
           )}
         </div>

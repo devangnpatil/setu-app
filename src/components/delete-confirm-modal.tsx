@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { i18n } from "@/lib/i18n";
 
 export function DeleteConfirmModal({
   open,
@@ -44,9 +45,9 @@ export function DeleteConfirmModal({
         <div className="delete-modal-icon" aria-hidden="true">
           !
         </div>
-        <h2 id="delete-modal-title">Delete this post?</h2>
+        <h2 id="delete-modal-title">{i18n.posts.deleteTitle}</h2>
         <p id="delete-modal-description">
-          You won&apos;t be able to retrieve this post again.
+          {i18n.posts.deleteDescription}
         </p>
         <div className="delete-modal-actions">
           <button
@@ -55,7 +56,7 @@ export function DeleteConfirmModal({
             disabled={busy}
             onClick={onCancel}
           >
-            Cancel
+            {i18n.common.cancel}
           </button>
           <button
             type="button"
@@ -63,7 +64,9 @@ export function DeleteConfirmModal({
             disabled={busy}
             onClick={onConfirm}
           >
-            {busy ? "Deleting…" : "Delete post"}
+            {busy
+              ? i18n.common.deleting
+              : i18n.posts.deleteConfirm}
           </button>
         </div>
       </div>

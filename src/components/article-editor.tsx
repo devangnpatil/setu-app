@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { i18n } from "@/lib/i18n";
 
 export function ArticleEditor({
   articleId,
@@ -34,7 +35,7 @@ export function ArticleEditor({
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-      setError(data?.error ?? "Could not update your article.");
+      setError(data?.error ?? i18n.articles.updateError);
       setBusy(false);
       return;
     }
@@ -63,7 +64,7 @@ export function ArticleEditor({
             className="button button-secondary"
             onClick={() => setEditing(true)}
           >
-            Edit article
+            {i18n.articles.edit}
           </button>
         )}
       </div>
@@ -76,7 +77,7 @@ export function ArticleEditor({
             </div>
           )}
           <label htmlFor={`article-edit-title-${articleId}`}>
-            Article title
+            {i18n.articles.titleLabel}
           </label>
           <input
             id={`article-edit-title-${articleId}`}
@@ -87,7 +88,7 @@ export function ArticleEditor({
             required
           />
           <label htmlFor={`article-edit-body-${articleId}`}>
-            Your story
+            {i18n.articles.bodyLabel}
           </label>
           <textarea
             id={`article-edit-body-${articleId}`}
@@ -109,7 +110,7 @@ export function ArticleEditor({
                 disabled={busy}
                 onClick={cancel}
               >
-                Cancel
+                {i18n.common.cancel}
               </button>
               <button
                 type="submit"
@@ -121,7 +122,7 @@ export function ArticleEditor({
                   body.length > 10_000
                 }
               >
-                {busy ? "Saving…" : "Save changes"}
+                {busy ? i18n.common.saving : i18n.articles.saveChanges}
               </button>
             </div>
           </div>

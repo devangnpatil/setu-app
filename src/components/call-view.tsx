@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import type { CallView, PublicUser } from "@/lib/types";
+import { i18n } from "@/lib/i18n";
 
 type SignalItem =
   | {
@@ -46,7 +47,7 @@ export function CallView() {
   const [callType, setCallType] = useState<"voice" | "video">("video");
   const [starting, setStarting] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [callStatus, setCallStatus] = useState("Ready");
+  const [callStatus, setCallStatus] = useState<string>(i18n.calls.ready);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [error, setError] = useState("");
@@ -62,7 +63,7 @@ export function CallView() {
   const loadCalls = useCallback(async () => {
     const response = await fetch("/api/calls");
     if (!response.ok) {
-      setError("Could not load call history.");
+      setError(i18n.calls.loadError);
       setLoading(false);
       return;
     }
@@ -85,7 +86,7 @@ export function CallView() {
     const response = await fetch(`/api/users/search?${params}`);
     setSearching(false);
     if (!response.ok) {
-      setSearchError("Could not search people.");
+      setSearchError(i18n.calls.searchError);
       setSearchResults([]);
       return;
     }
@@ -217,8 +218,8 @@ export function CallView() {
     });
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError("Camera and microphone access is not supported here.");
-      setCallStatus("Unavailable");
+      setError(i18n.calls.unsupportedMedia);
+      setCallStatus(i18n.calls.unavailable);
       return;
     }
 
@@ -257,12 +258,12 @@ export function CallView() {
       };
       peer.onconnectionstatechange = () => {
         if (peer.connectionState === "connected") {
-          setCallStatus("Connected");
+          setCallStatus(i18n.calls.connected);
         } else if (
           peer.connectionState === "failed" ||
           peer.connectionState === "disconnected"
         ) {
-          setCallStatus("Connection interrupted");
+          setCallStatus(i18n.calls.interrupted);
         }
       };
 
@@ -275,10 +276,8 @@ export function CallView() {
         await postSignal(call.id, "offer", offer);
       }
     } catch {
-      setError(
-        "Camera or microphone access failed. Check your browser permissions.",
-      );
-      setCallStatus("Unavailable");
+      setError(i18n.calls.cameraPermissionError);
+      setCallStatus(i18n.calls.unavailable);
       stopCallMedia();
     }
   }
@@ -300,7 +299,7 @@ export function CallView() {
     const data = await response.json().catch(() => null);
     setStarting(false);
     if (!response.ok) {
-      setError(data?.error ?? "Could not start the call.");
+      setError(data?.error ?? i18n.calls.startCallError);
       return;
     }
 
@@ -322,7 +321,7 @@ export function CallView() {
       body: JSON.stringify({ action: "join" }),
     });
     if (!response.ok) {
-      setError("Could not join the call.");
+      setError(i18n.calls.joinError);
       return;
     }
     const joinedCall = { ...call, status: "active" as const };
@@ -339,7 +338,7 @@ export function CallView() {
     });
     stopCallMedia();
     setSelectedCall(null);
-    setCallStatus("Ready");
+    setCallStatus(i18n.calls.ready);
     setMuted(false);
     setCameraOff(false);
     await loadCalls();
@@ -373,19 +372,21 @@ export function CallView() {
   return (
     <div className="calls-layout">
       <section className="calls-start">
-        <h2>Start a call</h2>
+        <h2>{i18n.calls.startCall}</h2>
         <p className="muted">
-          Search for someone in your community, then choose voice or video.
+          {i18n.calls.startDescription}
         </p>
         <div className="call-search">
-          <label htmlFor="call-person-search">Search people</label>
+          <label htmlFor="call-person-search">
+            {i18n.calls.searchPeople}
+          </label>
           <input
             id="call-person-search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             maxLength={50}
             autoComplete="off"
-            placeholder="Search by username or display name"
+            placeholder={i18n.calls.searchPlaceholder}
           />
           {searchError && (
             <p className="notice notice-error" role="alert">
@@ -398,7 +399,7 @@ export function CallView() {
             </p>
           )}
           {!searching && searched && searchResults.length === 0 && (
-            <p className="muted">No people found. Try another search.</p>
+            <p className="muted">{i18n.calls.noPeopleFound}</p>
           )}
           {searchResults.length > 0 && (
             <div className="call-search-results">
@@ -433,14 +434,14 @@ export function CallView() {
               className={callType === "voice" ? "active" : ""}
               onClick={() => setCallType("voice")}
             >
-              Voice
+              {i18n.calls.voice}
             </button>
             <button
               type="button"
               className={callType === "video" ? "active" : ""}
               onClick={() => setCallType("video")}
             >
-              Video
+              {i18n.calls.video}
             </button>
           </div>
         </div>
@@ -454,7 +455,7 @@ export function CallView() {
 
       {incomingCalls.length > 0 && (
         <section className="incoming-calls">
-          <h2>Incoming calls</h2>
+          <h2>{i18n.calls.incomingCalls}</h2>
           {incomingCalls.map((call) => (
             <div className="incoming-call" key={call.id}>
               <span className="avatar">
@@ -463,7 +464,7 @@ export function CallView() {
               <div>
                 <strong>{call.participant.displayName}</strong>
                 <span className="muted">
-                  Incoming {call.type} call
+                  {i18n.calls.incomingCall} {call.type} call
                 </span>
               </div>
               <button
@@ -471,7 +472,7 @@ export function CallView() {
                 className="button button-primary"
                 onClick={() => void joinCall(call)}
               >
-                Join
+                {i18n.calls.join}
               </button>
             </div>
           ))}
@@ -493,7 +494,7 @@ export function CallView() {
               className="button button-danger"
               onClick={() => void endCall()}
             >
-              End call
+              {i18n.calls.endCall}
             </button>
           </div>
           <div className="call-media">
@@ -517,7 +518,7 @@ export function CallView() {
               className={muted ? "active" : ""}
               onClick={toggleMute}
             >
-              {muted ? "Unmute" : "Mute"}
+              {muted ? i18n.calls.unmute : i18n.calls.mute}
             </button>
             {selectedCall.type === "video" && (
               <button
@@ -525,7 +526,9 @@ export function CallView() {
                 className={cameraOff ? "active" : ""}
                 onClick={toggleCamera}
               >
-                {cameraOff ? "Camera on" : "Camera off"}
+                {cameraOff
+                  ? i18n.calls.cameraOn
+                  : i18n.calls.cameraOff}
               </button>
             )}
           </div>
@@ -533,13 +536,13 @@ export function CallView() {
       )}
 
       <section className="call-history">
-        <h2>Recent calls</h2>
+        <h2>{i18n.calls.recentCalls}</h2>
         {loading ? (
-          <div className="loading-state">Loading calls…</div>
+          <div className="loading-state">{i18n.calls.loadingCalls}</div>
         ) : calls.length === 0 ? (
           <div className="empty-state">
-            <h3>No calls yet</h3>
-            <p>Start a voice or video call to begin your call history.</p>
+            <h3>{i18n.calls.noCalls}</h3>
+            <p>{i18n.calls.noCallsDescription}</p>
           </div>
         ) : (
           <div className="call-list">
@@ -565,7 +568,9 @@ export function CallView() {
                   disabled={Boolean(selectedCall) || starting}
                   onClick={() => void callAgain(call)}
                 >
-                  {starting ? "Starting…" : "Call again"}
+                  {starting
+                    ? i18n.calls.starting
+                    : i18n.calls.callAgain}
                 </button>
               </div>
             ))}

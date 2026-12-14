@@ -3,15 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { PublicUser } from "@/lib/types";
+import { i18n } from "@/lib/i18n";
 
-type ExploreTab = "Explore" | "Trending" | "News" | "Sports" | "Entertainment";
+type ExploreTab =
+  (typeof i18n.search.tabs)[keyof typeof i18n.search.tabs];
 
 const tabs: ExploreTab[] = [
-  "Explore",
-  "Trending",
-  "News",
-  "Sports",
-  "Entertainment",
+  i18n.search.tabs.explore,
+  i18n.search.tabs.trending,
+  i18n.search.tabs.news,
+  i18n.search.tabs.sports,
+  i18n.search.tabs.entertainment,
 ];
 
 export function SearchUsers() {
@@ -21,7 +23,9 @@ export function SearchUsers() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState<ExploreTab>("Explore");
+  const [activeTab, setActiveTab] = useState<ExploreTab>(
+    i18n.search.tabs.explore,
+  );
 
   async function search(nextCursor?: string) {
     setLoading(true);
@@ -31,7 +35,7 @@ export function SearchUsers() {
     const response = await fetch(`/api/users/search?${params}`);
     setLoading(false);
     if (!response.ok) {
-      setError("Could not complete your search.");
+      setError(i18n.search.error);
       return;
     }
     const data = await response.json();
@@ -53,12 +57,16 @@ export function SearchUsers() {
       <section className="page-heading">
         <div>
           <p className="eyebrow">Discover Setu</p>
-          <h1>Explore</h1>
+          <h1>{i18n.nav.explore}</h1>
           <p className="muted">Find people and conversations that interest you.</p>
         </div>
       </section>
 
-      <div className="explore-tabs" role="tablist" aria-label="Explore sections">
+      <div
+        className="explore-tabs"
+        role="tablist"
+        aria-label={i18n.search.exploreSectionsAria}
+      >
         {tabs.map((tab) => (
           <button
             type="button"
@@ -75,18 +83,18 @@ export function SearchUsers() {
 
       <form className="search-form" onSubmit={submit}>
         <label className="sr-only" htmlFor="search-query">
-          Search people
+          {i18n.search.searchPeople}
         </label>
         <input
           id="search-query"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           maxLength={50}
-          placeholder="Search people…"
+          placeholder={i18n.search.placeholder}
           required
         />
         <button className="button button-primary" disabled={!query.trim()}>
-          Search
+          {i18n.common.search}
         </button>
       </form>
 
@@ -96,17 +104,17 @@ export function SearchUsers() {
         </div>
       )}
 
-      {activeTab === "Explore" ? (
+      {activeTab === i18n.search.tabs.explore ? (
         <>
           {loading && users.length === 0 && (
             <div className="loading-state" role="status">
-              Searching…
+              {i18n.search.searching}
             </div>
           )}
           {!loading && searched && users.length === 0 && (
             <div className="empty-state">
-              <h2>No people found</h2>
-              <p>Try another username or name.</p>
+              <h2>{i18n.search.noPeopleTitle}</h2>
+              <p>{i18n.search.noPeopleDescription}</p>
             </div>
           )}
           {users.length > 0 && (
@@ -134,15 +142,17 @@ export function SearchUsers() {
                   onClick={() => search(cursor)}
                   disabled={loading}
                 >
-                  {loading ? "Loading…" : "Load more"}
+                  {loading
+                    ? i18n.common.loading
+                    : i18n.common.loadMore}
                 </button>
               )}
             </div>
           )}
           {!searched && !loading && (
             <div className="empty-state">
-              <h2>Find people on Setu</h2>
-              <p>Search by username or display name.</p>
+              <h2>{i18n.search.findPeopleTitle}</h2>
+              <p>{i18n.search.findPeopleDescription}</p>
             </div>
           )}
         </>

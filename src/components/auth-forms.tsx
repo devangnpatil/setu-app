@@ -4,13 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { i18n } from "@/lib/i18n";
 
 type FieldErrors = Record<string, string[]>;
 
 async function parseError(response: Response) {
   const data = await response.json().catch(() => null);
   return {
-    message: data?.error ?? "Something went wrong. Please try again.",
+    message: data?.error ?? i18n.errors.somethingWentWrong,
     details: (data?.details ?? {}) as FieldErrors,
   };
 }
@@ -58,7 +59,7 @@ export function LoginForm() {
     setBusy(false);
 
     if (result?.error) {
-      setError("Email or password is incorrect.");
+      setError(i18n.auth.invalidCredentials);
       return;
     }
     router.push("/home");
@@ -71,7 +72,7 @@ export function LoginForm() {
     try {
       await signIn("google", { callbackUrl: "/home" });
     } catch {
-      setError("Could not start Google login. Please try again.");
+      setError(i18n.auth.googleError);
       setGoogleBusy(false);
     }
   }
@@ -80,11 +81,11 @@ export function LoginForm() {
     <form className="auth-form" onSubmit={submit}>
       <ErrorNotice message={error} errors={errors} />
       <label>
-        Email
+        {i18n.auth.emailLabel}
         <input name="email" type="email" autoComplete="email" required />
       </label>
       <label>
-        Password
+        {i18n.auth.passwordLabel}
         <input
           name="password"
           type="password"
@@ -93,13 +94,13 @@ export function LoginForm() {
         />
       </label>
       <div className="form-row">
-        <Link href="/forgot-password">Forgot password?</Link>
+        <Link href="/forgot-password">{i18n.auth.forgotPassword}</Link>
       </div>
       <button className="button button-primary" disabled={busy}>
-        {busy ? "Logging in…" : "Log in"}
+        {busy ? i18n.auth.loggingIn : i18n.auth.login}
       </button>
       <div className="auth-divider">
-        <span>or</span>
+        <span>{i18n.auth.or}</span>
       </div>
       <button
         type="button"
@@ -107,10 +108,13 @@ export function LoginForm() {
         disabled={busy || googleBusy}
         onClick={googleLogin}
       >
-        {googleBusy ? "Connecting…" : "Continue with Google"}
+        {googleBusy
+          ? i18n.auth.connecting
+          : i18n.auth.continueWithGoogle}
       </button>
       <p className="muted">
-        New to Setu? <Link href="/signup">Create an account</Link>
+        {i18n.auth.newToSetu}{" "}
+        <Link href="/signup">{i18n.auth.createAccount}</Link>
       </p>
     </form>
   );
@@ -155,7 +159,7 @@ export function SignupForm() {
     });
     setBusy(false);
     if (result?.error) {
-      setError("Account created. Please log in.");
+      setError(i18n.auth.accountCreated);
       return;
     }
     router.push("/home");
@@ -166,11 +170,11 @@ export function SignupForm() {
     <form className="auth-form" onSubmit={submit}>
       <ErrorNotice message={error} errors={errors} />
       <label>
-        Email
+        {i18n.auth.emailLabel}
         <input name="email" type="email" autoComplete="email" required />
       </label>
       <label>
-        Username
+        {i18n.auth.usernameLabel}
         <input
           name="username"
           type="text"
@@ -179,10 +183,10 @@ export function SignupForm() {
           maxLength={30}
           required
         />
-        <small>3–30 letters, numbers, or underscores</small>
+        <small>{i18n.auth.usernameHint}</small>
       </label>
       <label>
-        Display name
+        {i18n.auth.displayNameLabel}
         <input
           name="displayName"
           type="text"
@@ -192,7 +196,7 @@ export function SignupForm() {
         />
       </label>
       <label>
-        Password
+        {i18n.auth.passwordLabel}
         <input
           name="password"
           type="password"
@@ -201,13 +205,14 @@ export function SignupForm() {
           maxLength={72}
           required
         />
-        <small>8+ characters with uppercase, lowercase, and a number</small>
+        <small>{i18n.auth.passwordHint}</small>
       </label>
       <button className="button button-primary" disabled={busy}>
-        {busy ? "Creating account…" : "Create account"}
+        {busy ? i18n.auth.creatingAccount : i18n.auth.createAccount}
       </button>
       <p className="muted">
-        Already have an account? <Link href="/login">Log in</Link>
+        {i18n.auth.alreadyHaveAccount}{" "}
+        <Link href="/login">{i18n.auth.login}</Link>
       </p>
     </form>
   );
@@ -234,7 +239,7 @@ export function ForgotPasswordForm() {
       setError((await parseError(response)).message);
       return;
     }
-    setMessage("If that email exists, a reset link has been sent.");
+    setMessage(i18n.auth.resetLinkSent);
   }
 
   return (
@@ -246,14 +251,14 @@ export function ForgotPasswordForm() {
         </div>
       )}
       <label>
-        Email
+        {i18n.auth.emailLabel}
         <input name="email" type="email" autoComplete="email" required />
       </label>
       <button className="button button-primary" disabled={busy}>
-        {busy ? "Sending…" : "Send reset link"}
+        {busy ? i18n.auth.sendingResetLink : i18n.auth.sendResetLink}
       </button>
       <p className="muted">
-        <Link href="/login">Back to log in</Link>
+        <Link href="/login">{i18n.auth.backToLogin}</Link>
       </p>
     </form>
   );
@@ -283,7 +288,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       setError((await parseError(response)).message);
       return;
     }
-    setMessage("Your password has been reset. You can now log in.");
+    setMessage(i18n.auth.passwordReset);
   }
 
   return (
@@ -295,7 +300,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </div>
       )}
       <label>
-        New password
+        {i18n.auth.newPasswordLabel}
         <input
           name="password"
           type="password"
@@ -304,13 +309,15 @@ export function ResetPasswordForm({ token }: { token: string }) {
           maxLength={72}
           required
         />
-        <small>8+ characters with uppercase, lowercase, and a number</small>
+        <small>{i18n.auth.passwordHint}</small>
       </label>
       <button className="button button-primary" disabled={busy}>
-        {busy ? "Resetting…" : "Reset password"}
+        {busy
+          ? i18n.auth.resettingPassword
+          : i18n.auth.resetPassword}
       </button>
       <p className="muted">
-        <Link href="/login">Back to log in</Link>
+        <Link href="/login">{i18n.auth.backToLogin}</Link>
       </p>
     </form>
   );

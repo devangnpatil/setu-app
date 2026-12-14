@@ -6,9 +6,11 @@ import { useSession } from "next-auth/react";
 import type { PostView, PublicUser } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
 import { NavIcon } from "@/components/icons";
+import { i18n } from "@/lib/i18n";
 import { DeleteConfirmModal } from "@/components/delete-confirm-modal";
 
-type Tab = "Posts" | "Replies" | "Reposts" | "Media";
+type Tab =
+  (typeof i18n.profile.tabs)[keyof typeof i18n.profile.tabs];
 
 function formatViewCount(value: number) {
   return new Intl.NumberFormat("en", {
@@ -46,7 +48,9 @@ export function ProfileView({ username }: { username: string }) {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>("Posts");
+  const [activeTab, setActiveTab] = useState<Tab>(
+    i18n.profile.tabs.posts,
+  );
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
@@ -61,7 +65,7 @@ export function ProfileView({ username }: { username: string }) {
       const response = await fetch(`/api/users/${username}${params}`);
       if (nextCursor) setLoadingMore(false);
       if (!response.ok) {
-        setError("Could not load this profile.");
+        setError(i18n.profile.loadError);
         setLoading(false);
         return;
       }
@@ -101,7 +105,7 @@ export function ProfileView({ username }: { username: string }) {
     if (!response.ok) {
       setIsFollowing(!nextFollowing);
       setFollowerCount((count) => count + (nextFollowing ? -1 : 1));
-      setFollowError("Could not update your follow.");
+      setFollowError(i18n.profile.followError);
     }
 
   }
@@ -113,7 +117,7 @@ export function ProfileView({ username }: { username: string }) {
       method: "DELETE",
     });
     if (!response.ok) {
-      setError("Could not delete your post.");
+      setError(i18n.posts.deleteError);
       setDeletingPostId(null);
       return;
     }
@@ -124,7 +128,9 @@ export function ProfileView({ username }: { username: string }) {
   }
 
   if (loading) {
-    return <div className="loading-state">Loading profile…</div>;
+    return (
+      <div className="loading-state">{i18n.profile.loading}</div>
+    );
   }
   if (error) {
     return (
@@ -143,13 +149,18 @@ export function ProfileView({ username }: { username: string }) {
   if (!user) return null;
 
   const isOwnProfile = session?.user?.username === user.username;
-  const tabs: Tab[] = ["Posts", "Replies", "Reposts", "Media"];
+  const tabs: Tab[] = [
+    i18n.profile.tabs.posts,
+    i18n.profile.tabs.replies,
+    i18n.profile.tabs.reposts,
+    i18n.profile.tabs.media,
+  ];
 
   return (
     <div className="profile-page">
       <div className="profile-main">
         <header className="profile-titlebar">
-          <Link href="/home" aria-label="Back to home">
+          <Link href="/home" aria-label={i18n.profile.backToHome}>
             ←
           </Link>
           <div>
@@ -171,7 +182,7 @@ export function ProfileView({ username }: { username: string }) {
                 className="button button-secondary profile-action"
                 href="/profile/edit"
               >
-                Edit profile
+                {i18n.profile.edit}
               </Link>
             )}
             {!isOwnProfile && (
@@ -186,7 +197,11 @@ export function ProfileView({ username }: { username: string }) {
                   onClick={toggleFollow}
                   disabled={followBusy}
                 >
-                  {followBusy ? "Saving…" : isFollowing ? "Following" : "Follow"}
+                  {followBusy
+                    ? i18n.common.saving
+                    : isFollowing
+                      ? i18n.common.following
+                      : i18n.common.follow}
                 </button>
                 <Link
                   className="button button-secondary profile-action"
@@ -247,7 +262,11 @@ export function ProfileView({ username }: { username: string }) {
           </div>
         </section>
 
-        <div className="profile-tabs" role="tablist" aria-label="Profile sections">
+        <div
+          className="profile-tabs"
+          role="tablist"
+          aria-label={i18n.profile.profileSections}
+        >
           {tabs.map((tab) => (
             <button
               key={tab}
@@ -262,7 +281,7 @@ export function ProfileView({ username }: { username: string }) {
           ))}
         </div>
 
-        {activeTab !== "Posts" ? (
+        {activeTab !== i18n.profile.tabs.posts ? (
           <div className="empty-state">
             <h2>No {activeTab.toLowerCase()} yet</h2>
             <p>{user.displayName} has not added any {activeTab.toLowerCase()}.</p>
@@ -301,8 +320,8 @@ export function ProfileView({ username }: { username: string }) {
                       type="button"
                       className="button button-secondary post-delete-button"
                       disabled={deletingPostId === post.id}
-                      aria-label="Delete post"
-                      title="Delete post"
+                      aria-label={i18n.posts.deletePost}
+                      title={i18n.posts.deletePost}
                       onClick={() => setDeleteTargetId(post.id)}
                     >
                       <NavIcon name="delete" size={17} />
@@ -323,7 +342,9 @@ export function ProfileView({ username }: { username: string }) {
                   <span>{post.commentCount} comments</span>
                   <span className="post-view-count">
                     <b>{formatViewCount(post.viewCount)}</b>{" "}
-                    {post.viewCount === 1 ? "View" : "Views"}
+                    {post.viewCount === 1
+                      ? i18n.common.view
+                      : i18n.common.views}
                   </span>
                 </div>
               </article>
@@ -335,14 +356,19 @@ export function ProfileView({ username }: { username: string }) {
                 onClick={() => load(cursor)}
                 disabled={loadingMore}
               >
-                {loadingMore ? "Loading…" : "Load more"}
+                {loadingMore
+                  ? i18n.common.loading
+                  : i18n.common.loadMore}
               </button>
             )}
           </div>
         )}
       </div>
 
-      <aside className="profile-discovery" aria-label="Profile discovery">
+      <aside
+        className="profile-discovery"
+        aria-label={i18n.profile.profileDiscovery}
+      >
         <div className="discovery-card">
           <p className="eyebrow">Discover</p>
           <h2>Find your people</h2>

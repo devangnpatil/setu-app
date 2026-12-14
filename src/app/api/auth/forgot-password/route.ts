@@ -4,6 +4,7 @@ import { apiError, readJson, validationError } from "@/lib/api";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { checkRateLimit, getClientIdentifier } from "@/lib/rate-limit";
 import { forgotPasswordSchema } from "@/lib/validation";
+import { i18n } from "@/lib/i18n";
 
 export async function POST(request: Request) {
   if (
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
       3_600_000,
     ))
   ) {
-    return apiError("Too many requests. Please try again later.", 429);
+    return apiError(i18n.auth.tooManyRequests, 429);
   }
 
   const body = await readJson(request);
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
 
   return Response.json({
     ok: true,
-    message: "If that email exists, a reset link has been sent.",
+    message: i18n.auth.resetLinkSent,
   });
 }
 

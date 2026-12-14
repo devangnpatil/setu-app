@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { callSchema } from "@/lib/validation";
 import type {
@@ -12,7 +13,7 @@ import type {
 
 export async function GET(request: Request) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
 
   const url = new URL(request.url);
   const cursor = url.searchParams.get("cursor");
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     try {
       cursorId = new ObjectId(cursor);
     } catch {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
 
   if (
     !(await checkRateLimit(
@@ -106,9 +107,9 @@ export async function POST(request: Request) {
   const recipient = await db.collection<UserDocument>("users").findOne({
     username: parsed.data.username,
   });
-  if (!recipient) return apiError("User not found.", 404);
+  if (!recipient) return apiError(i18n.errors.userNotFound, 404);
   if (recipient._id.equals(callerId)) {
-    return apiError("You cannot call yourself.", 400);
+    return apiError(i18n.errors.cannotCallSelf, 400);
   }
 
   const now = new Date();

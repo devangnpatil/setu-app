@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { i18n } from "@/lib/i18n";
 
 type Theme = "light" | "dark";
 
@@ -35,16 +36,16 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     try {
       window.localStorage.setItem(storageKey, nextTheme);
     } catch (error) {
-      console.warn("Unable to save the theme preference.", error);
+      console.warn(i18n.theme.saveError, error);
     }
   }
 
   const label =
     theme === "dark"
-      ? "Switch to light theme"
+      ? i18n.theme.switchToLight
       : theme === "light"
-        ? "Switch to dark theme"
-        : "Theme";
+        ? i18n.theme.switchToDark
+        : i18n.theme.theme;
 
   return (
     <div className={`theme-toggle ${className}`}>

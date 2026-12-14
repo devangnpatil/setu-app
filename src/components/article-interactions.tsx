@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import type { CommentView } from "@/lib/types";
 import { NavIcon } from "@/components/icons";
+import { i18n } from "@/lib/i18n";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en", {
@@ -49,7 +50,7 @@ export function ArticleInteractions({
     if (!response.ok) {
       setLiked(!nextLiked);
       setLikeCount((count) => count + (nextLiked ? -1 : 1));
-      setError("Could not update your like.");
+      setError(i18n.articles.updateLikeError);
     }
   }
 
@@ -64,7 +65,7 @@ export function ArticleInteractions({
       setCommentsLoading(false);
 
       if (!response.ok) {
-        setError("Could not load comments.");
+        setError(i18n.articles.loadCommentsError);
         return;
       }
 
@@ -92,7 +93,7 @@ export function ArticleInteractions({
       body: JSON.stringify({ text: commentText }),
     });
     if (!response.ok) {
-      setError("Could not add your comment.");
+      setError(i18n.articles.addReplyError);
       return;
     }
 
@@ -109,7 +110,7 @@ export function ArticleInteractions({
       setLinkCopied(true);
       window.setTimeout(() => setLinkCopied(false), 1800);
     } catch {
-      setError("Could not copy the article link.");
+      setError(i18n.articles.copyLinkError);
     }
   }
 
@@ -130,8 +131,12 @@ export function ArticleInteractions({
           type="button"
           className={liked ? "action active" : "action"}
           aria-pressed={liked}
-          aria-label={liked ? "Unlike article" : "Like article"}
-          title={liked ? "Unlike article" : "Like article"}
+          aria-label={
+            liked ? i18n.articles.unlikeAria : i18n.articles.likeAria
+          }
+          title={
+            liked ? i18n.articles.unlikeAria : i18n.articles.likeAria
+          }
           onClick={toggleLike}
         >
           <span className="action-heart" aria-hidden="true">
@@ -142,22 +147,22 @@ export function ArticleInteractions({
           type="button"
           className="action"
           aria-expanded={commentsOpen}
-          aria-label="Show comments"
-          title="Show comments"
+          aria-label={i18n.articles.showCommentsAria}
+          title={i18n.articles.showCommentsAria}
           onClick={openComments}
         >
           <NavIcon name="comment" size={21} />
         </button>
         <button type="button" className="action" onClick={copyLink}>
           <span aria-hidden="true">↗</span>
-          {linkCopied ? "Link copied" : "Copy link"}
+          {linkCopied ? i18n.common.linkCopied : i18n.common.copyLink}
         </button>
       </div>
       {commentsOpen && (
         <div className="comments-panel">
           <form className="comment-form" onSubmit={addComment}>
             <label className="sr-only" htmlFor={`article-comment-${articleId}`}>
-              Add a comment
+              {i18n.articles.addReply}
             </label>
             <textarea
               id={`article-comment-${articleId}`}
@@ -165,7 +170,7 @@ export function ArticleInteractions({
               onChange={(event) => setCommentText(event.target.value)}
               maxLength={280}
               rows={2}
-              placeholder="Add a comment…"
+              placeholder={i18n.articles.addReplyPlaceholder}
               required
             />
             <button
@@ -173,14 +178,14 @@ export function ArticleInteractions({
               className="button button-secondary"
               disabled={!commentText.trim()}
             >
-              Reply
+              {i18n.articles.reply}
             </button>
           </form>
           {commentsLoading && comments.length === 0 && (
-            <p className="muted">Loading comments…</p>
+            <p className="muted">{i18n.articles.loadingComments}</p>
           )}
           {!commentsLoading && comments.length === 0 && (
-            <p className="muted">No comments yet. Start the conversation.</p>
+            <p className="muted">{i18n.articles.noComments}</p>
           )}
           <div className="comment-list">
             {comments.map((comment) => (
@@ -201,7 +206,9 @@ export function ArticleInteractions({
               disabled={commentsLoading}
               onClick={() => void loadComments(commentCursor)}
             >
-              {commentsLoading ? "Loading…" : "Load more"}
+              {commentsLoading
+                ? i18n.common.loading
+                : i18n.common.loadMore}
             </button>
           )}
         </div>

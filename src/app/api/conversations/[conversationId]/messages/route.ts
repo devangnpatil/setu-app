@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { messageSchema } from "@/lib/validation";
 import type {
@@ -37,10 +38,12 @@ async function getConversation(
 
 export async function GET(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { conversationId } = await params;
   const parsedConversationId = parseObjectId(conversationId);
-  if (!parsedConversationId) return apiError("Invalid conversation.", 400);
+  if (!parsedConversationId) {
+    return apiError(i18n.errors.invalidConversation, 400);
+  }
 
   const url = new URL(request.url);
   const cursor = url.searchParams.get("cursor");
@@ -49,13 +52,15 @@ export async function GET(request: Request, { params }: Params) {
     try {
       cursorId = new ObjectId(cursor);
     } catch {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 
   const viewerId = new ObjectId(session.user.id);
   const result = await getConversation(parsedConversationId, viewerId);
-  if (!result) return apiError("Conversation not found.", 404);
+  if (!result) {
+    return apiError(i18n.errors.conversationNotFound, 404);
+  }
 
   const messages = await result.db
     .collection<MessageDocument>("messages")
@@ -94,10 +99,12 @@ export async function GET(request: Request, { params }: Params) {
 
 export async function POST(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { conversationId } = await params;
   const parsedConversationId = parseObjectId(conversationId);
-  if (!parsedConversationId) return apiError("Invalid conversation.", 400);
+  if (!parsedConversationId) {
+    return apiError(i18n.errors.invalidConversation, 400);
+  }
 
   if (
     !(await checkRateLimit(
@@ -116,7 +123,9 @@ export async function POST(request: Request, { params }: Params) {
 
   const viewerId = new ObjectId(session.user.id);
   const result = await getConversation(parsedConversationId, viewerId);
-  if (!result) return apiError("Conversation not found.", 404);
+  if (!result) {
+    return apiError(i18n.errors.conversationNotFound, 404);
+  }
 
   const createdAt = new Date();
   const message = {

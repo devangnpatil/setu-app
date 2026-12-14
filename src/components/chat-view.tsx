@@ -8,6 +8,7 @@ import type {
   MessageView,
   PublicUser,
 } from "@/lib/types";
+import { i18n } from "@/lib/i18n";
 
 function formatTime(value: string) {
   return new Intl.DateTimeFormat("en", {
@@ -41,7 +42,7 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
     const params = cursor ? `?cursor=${cursor}` : "";
     const response = await fetch(`/api/conversations${params}`);
     if (!response.ok) {
-      setError("Could not load conversations.");
+      setError(i18n.chat.loadConversationsError);
       setLoadingConversations(false);
       return;
     }
@@ -62,7 +63,7 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
       );
       if (!poll) setLoadingMessages(false);
       if (!response.ok) {
-        setError("Could not load messages.");
+        setError(i18n.chat.loadMessagesError);
         return;
       }
       const data = await response.json();
@@ -99,7 +100,9 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
-        setError(data?.error ?? "Could not start this conversation.");
+        setError(
+          data?.error ?? i18n.chat.startConversationError,
+        );
         return;
       }
 
@@ -125,7 +128,7 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
       const response = await fetch(`/api/users/search?${params}`);
       setSearching(false);
       if (!response.ok) {
-        setError("Could not search people.");
+        setError(i18n.chat.searchError);
         setSearchResults([]);
         return;
       }
@@ -200,7 +203,7 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
     const data = await response.json().catch(() => null);
     setSending(false);
     if (!response.ok) {
-      setError(data?.error ?? "Could not send your message.");
+      setError(data?.error ?? i18n.chat.sendMessageError);
       return;
     }
 
@@ -232,7 +235,7 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
       <aside className="chat-sidebar">
         <div className="chat-sidebar-heading">
           <div>
-            <p className="eyebrow">Direct messages</p>
+            <p className="eyebrow">{i18n.chat.directMessages}</p>
             <h1>Chat</h1>
           </div>
         </div>
@@ -244,18 +247,18 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
             id="chat-user-search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search people to message"
+            placeholder={i18n.chat.searchPlaceholder}
             maxLength={50}
             autoComplete="off"
           />
           {searching && (
             <p className="muted chat-search-status" role="status">
-              Searching…
+              {i18n.chat.searching}
             </p>
           )}
           {!searching && searched && searchResults.length === 0 && (
             <p className="muted chat-search-status">
-              No people found.
+              {i18n.chat.noPeopleFound}
             </p>
           )}
           {searchResults.length > 0 && (
@@ -282,11 +285,13 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
         </div>
 
         {loadingConversations ? (
-          <div className="loading-state">Loading conversations…</div>
+          <div className="loading-state">
+            {i18n.chat.loadingConversations}
+          </div>
         ) : conversations.length === 0 ? (
           <div className="empty-state chat-empty-list">
-            <h2>No conversations</h2>
-            <p>Search for someone to start chatting.</p>
+            <h2>{i18n.chat.noConversations}</h2>
+            <p>{i18n.chat.noConversationsDescription}</p>
           </div>
         ) : (
           <div className="conversation-list">
@@ -310,7 +315,8 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
                     @{conversation.participant.username}
                   </span>
                   <p>
-                    {conversation.lastMessageText || "Start a conversation"}
+                    {conversation.lastMessageText ||
+                      i18n.chat.startConversation}
                   </p>
                 </div>
               </button>
@@ -321,14 +327,14 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
                 type="button"
                 onClick={() => loadConversations(conversationCursor)}
               >
-                Load more
+                {i18n.common.loadMore}
               </button>
             )}
           </div>
         )}
       </aside>
 
-      <section className="chat-thread" aria-label="Conversation">
+      <section className="chat-thread" aria-label={i18n.chat.conversationAria}>
         {error && (
           <div className="notice notice-error chat-error" role="alert">
             {error}
@@ -339,9 +345,9 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
             <div className="section-icon" aria-hidden="true">
               <span>✦</span>
             </div>
-            <h2>Select a conversation</h2>
+            <h2>{i18n.chat.selectConversation}</h2>
             <p className="muted">
-              Choose a person from your conversations or start a new one.
+              {i18n.chat.selectConversationDescription}
             </p>
           </div>
         ) : (
@@ -362,11 +368,13 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
             </header>
             <div className="chat-messages" aria-live="polite">
               {loadingMessages && messages.length === 0 ? (
-                <div className="loading-state">Loading messages…</div>
+                <div className="loading-state">
+                  {i18n.chat.loadingMessages}
+                </div>
               ) : messages.length === 0 ? (
                 <div className="empty-state">
-                  <h2>Say hello</h2>
-                  <p>This is the beginning of your conversation.</p>
+                  <h2>{i18n.chat.sayHello}</h2>
+                  <p>{i18n.chat.sayHelloDescription}</p>
                 </div>
               ) : (
                 <>
@@ -378,7 +386,7 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
                         loadMessages(selected.id, messageCursor)
                       }
                     >
-                      Load earlier messages
+                      {i18n.chat.loadEarlier}
                     </button>
                   )}
                   {messages.map((message) => {
@@ -408,14 +416,14 @@ export function ChatView({ initialUsername }: { initialUsername?: string }) {
                 onChange={(event) => setMessageText(event.target.value)}
                 maxLength={1000}
                 rows={2}
-                placeholder="Write a message…"
+                placeholder={i18n.chat.messagePlaceholder}
                 required
               />
               <button
                 className="button button-primary"
                 disabled={!messageText.trim() || sending}
               >
-                {sending ? "Sending…" : "Send"}
+                {sending ? i18n.common.sending : i18n.common.send}
               </button>
             </form>
           </>

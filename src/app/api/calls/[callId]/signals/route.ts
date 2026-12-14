@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError, readJson } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type {
   CallDocument,
   CallSignalDocument,
@@ -31,10 +32,10 @@ async function getParticipantCall(
 
 export async function GET(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { callId } = await params;
   const parsedCallId = parseCallId(callId);
-  if (!parsedCallId) return apiError("Invalid call.", 400);
+  if (!parsedCallId) return apiError(i18n.errors.invalidCall, 400);
 
   const url = new URL(request.url);
   const after = url.searchParams.get("after");
@@ -42,13 +43,13 @@ export async function GET(request: Request, { params }: Params) {
   if (after) {
     afterDate = new Date(after);
     if (Number.isNaN(afterDate.getTime())) {
-      return apiError("Invalid signal cursor.", 400);
+      return apiError(i18n.errors.invalidSignalCursor, 400);
     }
   }
 
   const viewerId = new ObjectId(session.user.id);
   const result = await getParticipantCall(parsedCallId, viewerId);
-  if (!result) return apiError("Call not found.", 404);
+  if (!result) return apiError(i18n.errors.callNotFound, 404);
 
   const signals = await result.db
     .collection<CallSignalDocument>("callSignals")
@@ -73,10 +74,10 @@ export async function GET(request: Request, { params }: Params) {
 
 export async function POST(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { callId } = await params;
   const parsedCallId = parseCallId(callId);
-  if (!parsedCallId) return apiError("Invalid call.", 400);
+  if (!parsedCallId) return apiError(i18n.errors.invalidCall, 400);
 
   const body = await readJson(request);
   if (
@@ -86,12 +87,12 @@ export async function POST(request: Request, { params }: Params) {
       body.type !== "candidate") ||
     body.payload === undefined
   ) {
-    return apiError("Invalid call signal.", 400);
+    return apiError(i18n.errors.invalidCallSignal, 400);
   }
 
   const viewerId = new ObjectId(session.user.id);
   const result = await getParticipantCall(parsedCallId, viewerId);
-  if (!result) return apiError("Call not found.", 404);
+  if (!result) return apiError(i18n.errors.callNotFound, 404);
   const recipientId = result.call.callerId.equals(viewerId)
     ? result.call.recipientId
     : result.call.callerId;

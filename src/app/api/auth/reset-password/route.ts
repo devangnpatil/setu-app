@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
 import { checkRateLimit, getClientIdentifier } from "@/lib/rate-limit";
 import { resetPasswordSchema } from "@/lib/validation";
+import { i18n } from "@/lib/i18n";
 
 export async function POST(request: Request) {
   if (
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
       3_600_000,
     ))
   ) {
-    return apiError("Too many requests. Please try again later.", 429);
+    return apiError(i18n.auth.tooManyRequests, 429);
   }
 
   const body = await readJson(request);
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   );
 
   if (!reset) {
-    return apiError("This reset link is invalid or has expired.", 400);
+    return apiError(i18n.auth.resetLinkInvalid, 400);
   }
 
   const passwordHash = await hash(parsed.data.password, 12);

@@ -8,17 +8,18 @@ import { Logo } from "@/components/logo";
 import { NavIcon } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { notificationsUpdatedEvent } from "@/components/notification-list";
+import { i18n } from "@/lib/i18n";
 
 const navigation = [
-  { label: "Home", href: "/home", icon: "home" },
-  { label: "Explore", href: "/search", icon: "explore" },
-  { label: "Notification", href: "/notifications", icon: "notification" },
-  { label: "Follow", href: "/follow", icon: "follow" },
-  { label: "Chat", href: "/chat", icon: "chat" },
-  { label: "Calls", href: "/calls", icon: "calls" },
-  { label: "History", href: "/history", icon: "history" },
-  { label: "Articles", href: "/articles", icon: "articles" },
-  { label: "Profile", href: "/profile", icon: "profile" },
+  { label: i18n.nav.home, href: "/home", icon: "home" },
+  { label: i18n.nav.explore, href: "/search", icon: "explore" },
+  { label: i18n.nav.notifications, href: "/notifications", icon: "notification" },
+  { label: i18n.nav.follow, href: "/follow", icon: "follow" },
+  { label: i18n.nav.chat, href: "/chat", icon: "chat" },
+  { label: i18n.nav.calls, href: "/calls", icon: "calls" },
+  { label: i18n.nav.history, href: "/history", icon: "history" },
+  { label: i18n.nav.articles, href: "/articles", icon: "articles" },
+  { label: i18n.nav.profile, href: "/profile", icon: "profile" },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -52,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link href="/home" className="brand-link">
           <Logo />
         </Link>
-        <nav className="primary-nav" aria-label="Primary navigation">
+        <nav className="primary-nav" aria-label={i18n.nav.primaryNavigation}>
           {navigation.map((item) => {
             const active =
               item.href === "/profile"
@@ -88,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => signOut({ callbackUrl: "/login" })}
           >
-            Log out
+            {i18n.auth.logout}
           </button>
         </div>
       </aside>

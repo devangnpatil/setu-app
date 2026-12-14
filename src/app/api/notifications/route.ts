@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type {
   NotificationDocument,
   NotificationView,
@@ -10,7 +11,7 @@ import type {
 
 export async function GET(request: Request) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
 
   const db = await getDb();
   const recipientId = new ObjectId(session.user.id);
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
     try {
       cursorId = new ObjectId(cursor);
     } catch {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 
@@ -88,7 +89,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
 
   const body = await request.json().catch(() => null);
   const id =
@@ -103,7 +104,7 @@ export async function PATCH(request: Request) {
     try {
       notificationId = new ObjectId(id);
     } catch {
-      return apiError("Invalid notification.", 400);
+      return apiError(i18n.errors.invalidNotification, 400);
     }
     await notifications.updateOne(
       { _id: notificationId, recipientId },

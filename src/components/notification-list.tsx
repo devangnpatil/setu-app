@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { NotificationView } from "@/lib/types";
+import { i18n } from "@/lib/i18n";
 
 export const notificationsUpdatedEvent = "setu-notifications-updated";
 
@@ -36,7 +37,7 @@ export function NotificationList() {
     const params = nextCursor ? `?cursor=${nextCursor}` : "";
     const response = await fetch(`/api/notifications${params}`);
     if (!response.ok) {
-      setError("Could not load notifications.");
+      setError(i18n.notifications.loadError);
       setLoading(false);
       setLoadingMore(false);
       return;
@@ -63,7 +64,7 @@ export function NotificationList() {
       body: JSON.stringify({}),
     });
     if (!response.ok) {
-      setError("Could not mark notifications as read.");
+      setError(i18n.notifications.markReadError);
       return;
     }
 
@@ -72,14 +73,16 @@ export function NotificationList() {
   }
 
   if (loading) {
-    return <div className="loading-state">Loading notifications…</div>;
+    return (
+      <div className="loading-state">{i18n.notifications.loading}</div>
+    );
   }
 
   if (items.length === 0 && !error) {
     return (
       <div className="empty-state">
-        <h2>No notifications yet</h2>
-        <p>Follows, likes, and comments will appear here.</p>
+        <h2>{i18n.notifications.emptyTitle}</h2>
+        <p>{i18n.notifications.emptyDescription}</p>
       </div>
     );
   }
@@ -88,7 +91,8 @@ export function NotificationList() {
     <div className="notification-panel">
       <div className="notification-toolbar">
         <p className="muted">
-          {items.filter((item) => !item.read).length} unread
+          {items.filter((item) => !item.read).length}{" "}
+          {i18n.notifications.unread}
         </p>
         <button
           type="button"
@@ -96,7 +100,7 @@ export function NotificationList() {
           disabled={!items.some((item) => !item.read)}
           onClick={markAllRead}
         >
-          Mark all read
+          {i18n.notifications.markAllRead}
         </button>
       </div>
       {error && <p className="notice notice-error">{error}</p>}
@@ -123,7 +127,9 @@ export function NotificationList() {
           disabled={loadingMore}
           onClick={() => void load(cursor)}
         >
-          {loadingMore ? "Loading…" : "Load more"}
+          {loadingMore
+            ? i18n.common.loading
+            : i18n.common.loadMore}
         </button>
       )}
     </div>

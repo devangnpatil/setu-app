@@ -1,45 +1,65 @@
 import { z } from "zod";
+import { i18n } from "@/lib/i18n";
 
 export const usernameSchema = z
   .string()
   .trim()
-  .min(3)
-  .max(30)
-  .regex(/^[A-Za-z0-9_]+$/, "Use letters, numbers, and underscores only")
+  .min(3, i18n.validation.usernameLength)
+  .max(30, i18n.validation.usernameLength)
+  .regex(
+    /^[A-Za-z0-9_]+$/,
+    i18n.validation.usernameCharacters,
+  )
   .transform((value) => value.toLowerCase());
 
 export const displayNameSchema = z
   .string()
   .trim()
-  .min(1)
-  .max(50);
+  .min(1, i18n.validation.displayNameRequired)
+  .max(50, i18n.validation.displayNameLength);
 
 export const emailSchema = z
   .string()
   .trim()
-  .email()
+  .email(i18n.validation.emailInvalid)
   .max(254)
   .transform((value) => value.toLowerCase());
 
 export const passwordSchema = z
   .string()
-  .min(8)
-  .max(72)
-  .regex(/[a-z]/, "Include a lowercase letter")
-  .regex(/[A-Z]/, "Include an uppercase letter")
-  .regex(/[0-9]/, "Include a number");
+  .min(8, i18n.validation.passwordLength)
+  .max(72, i18n.validation.passwordLength)
+  .regex(/[a-z]/, i18n.validation.passwordLowercase)
+  .regex(/[A-Z]/, i18n.validation.passwordUppercase)
+  .regex(/[0-9]/, i18n.validation.passwordNumber);
 
 export const postSchema = z.object({
-  text: z.string().trim().min(1).max(280),
+  text: z
+    .string()
+    .trim()
+    .min(1, i18n.validation.postLength)
+    .max(280, i18n.validation.postLength),
 });
 
 export const commentSchema = z.object({
-  text: z.string().trim().min(1).max(280),
+  text: z
+    .string()
+    .trim()
+    .min(1, i18n.validation.commentLength)
+    .max(280, i18n.validation.commentLength),
 });
 
 export const articleSchema = z.object({
-  title: z.string().trim().min(3).max(120),
-  body: z.string().trim().min(1).max(10_000),
+  title: z
+    .string()
+    .trim()
+    .min(3, i18n.validation.articleTitleLength)
+    .max(120, i18n.validation.articleTitleLength),
+  body: z
+    .string()
+    .trim()
+    .min(1, i18n.validation.articleBodyLength)
+    .max(10_000, i18n.validation.articleBodyLength),
 });
 
 export const signupSchema = z.object({
@@ -77,7 +97,7 @@ export const profileSchema = z.object({
       (value) =>
         value === "" ||
         /^https?:\/\/[^\s]+$/i.test(value),
-      "Enter a complete website URL beginning with http:// or https://",
+      i18n.validation.websiteInvalid,
     ),
   workExperience: z.string().trim().max(200).optional().default(""),
   birthdate: z
@@ -90,7 +110,7 @@ export const profileSchema = z.object({
         (/^\d{4}-\d{2}-\d{2}$/.test(value) &&
           !Number.isNaN(Date.parse(value)) &&
           Date.parse(value) <= Date.now()),
-      "Enter a valid birthdate",
+      i18n.validation.birthdateInvalid,
     ),
 });
 
@@ -99,7 +119,11 @@ export const conversationSchema = z.object({
 });
 
 export const messageSchema = z.object({
-  text: z.string().trim().min(1).max(1000),
+  text: z
+    .string()
+    .trim()
+    .min(1, i18n.validation.messageLength)
+    .max(1000, i18n.validation.messageLength),
 });
 
 export const callSchema = z.object({

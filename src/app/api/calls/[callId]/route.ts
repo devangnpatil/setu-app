@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError, readJson } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type { CallDocument } from "@/lib/types";
 
 type Params = { params: Promise<{ callId: string }> };
@@ -16,15 +17,15 @@ function parseCallId(value: string) {
 
 export async function PATCH(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { callId } = await params;
   const parsedCallId = parseCallId(callId);
-  if (!parsedCallId) return apiError("Invalid call.", 400);
+  if (!parsedCallId) return apiError(i18n.errors.invalidCall, 400);
 
   const body = await readJson(request);
   const action = body?.action;
   if (action !== "join" && action !== "end") {
-    return apiError("Invalid call action.", 400);
+    return apiError(i18n.errors.invalidCallAction, 400);
   }
 
   const db = await getDb();
@@ -34,7 +35,7 @@ export async function PATCH(request: Request, { params }: Params) {
     _id: parsedCallId,
     participantIds: viewerId,
   });
-  if (!call) return apiError("Call not found.", 404);
+  if (!call) return apiError(i18n.errors.callNotFound, 404);
 
   if (action === "join") {
     if (call.status !== "ringing") {

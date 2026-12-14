@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
+import { i18n } from "@/lib/i18n";
 
 type FieldErrors = Record<string, string[]>;
 
@@ -59,7 +60,7 @@ export function EditProfile({
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-      setError(data?.error ?? "Could not update your profile.");
+      setError(data?.error ?? i18n.profile.updateError);
       setErrors(data?.details ?? {});
       setBusy(false);
       return;
@@ -79,8 +80,8 @@ export function EditProfile({
       <section className="page-heading">
         <div>
           <p className="eyebrow">Your account</p>
-          <h1>Edit profile</h1>
-          <p className="muted">Update the details shown on your Setu profile.</p>
+          <h1>{i18n.profile.editTitle}</h1>
+          <p className="muted">{i18n.profile.editDescription}</p>
         </div>
       </section>
 
@@ -101,7 +102,7 @@ export function EditProfile({
         )}
 
         <label>
-          Name
+          {i18n.profile.nameLabel}
           <input
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
@@ -112,7 +113,7 @@ export function EditProfile({
         </label>
 
         <label>
-          Username
+          {i18n.profile.usernameLabel}
           <input
             value={initialUsername}
             readOnly
@@ -120,24 +121,24 @@ export function EditProfile({
             autoComplete="username"
           />
           <small id="username-help">
-            Your unique username cannot be changed.
+            {i18n.profile.usernameHelp}
           </small>
         </label>
 
         <label>
-          Bio
+          {i18n.profile.bioLabel}
           <textarea
             value={bio}
             onChange={(event) => setBio(event.target.value)}
             maxLength={160}
             rows={3}
-            placeholder="Tell people a little about yourself"
+            placeholder={i18n.profile.bioPlaceholder}
           />
           <small>{bio.length}/160</small>
         </label>
 
         <label>
-          Location
+          {i18n.profile.locationLabel}
           <input
             value={location}
             onChange={(event) => setLocation(event.target.value)}
@@ -147,7 +148,7 @@ export function EditProfile({
         </label>
 
         <label>
-          Website
+          {i18n.profile.websiteLabel}
           <input
             value={website}
             onChange={(event) => setWebsite(event.target.value)}
@@ -159,19 +160,19 @@ export function EditProfile({
         </label>
 
         <label>
-          Work Experience
+          {i18n.profile.workExperienceLabel}
           <textarea
             value={workExperience}
             onChange={(event) => setWorkExperience(event.target.value)}
             maxLength={200}
             rows={3}
-            placeholder="Current role, company, or career highlights"
+            placeholder={i18n.profile.workExperiencePlaceholder}
           />
           <small>{workExperience.length}/200</small>
         </label>
 
         <label>
-          Birthdate
+          {i18n.profile.birthdateLabel}
           <input
             value={birthdate}
             onChange={(event) => setBirthdate(event.target.value)}
@@ -182,10 +183,10 @@ export function EditProfile({
 
         <div className="edit-profile-actions">
           <Link className="button button-secondary" href="/profile">
-            Cancel
+            {i18n.common.cancel}
           </Link>
           <button className="button button-primary" disabled={busy}>
-            {busy ? "Saving…" : "Save changes"}
+            {busy ? i18n.common.saving : i18n.profile.saveChanges}
           </button>
         </div>
       </form>

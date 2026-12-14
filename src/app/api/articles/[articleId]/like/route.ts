@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 type Params = { params: Promise<{ articleId: string }> };
@@ -16,10 +17,10 @@ function parseArticleId(value: string) {
 
 export async function POST(_request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { articleId } = await params;
   const parsedArticleId = parseArticleId(articleId);
-  if (!parsedArticleId) return apiError("Invalid article.", 400);
+  if (!parsedArticleId) return apiError(i18n.errors.invalidArticle, 400);
 
   if (
     !(await checkRateLimit(
@@ -36,7 +37,7 @@ export async function POST(_request: Request, { params }: Params) {
   const article = await db
     .collection("articles")
     .findOne({ _id: parsedArticleId });
-  if (!article) return apiError("Article not found.", 404);
+  if (!article) return apiError(i18n.errors.articleNotFound, 404);
 
   const userId = new ObjectId(session.user.id);
   try {
@@ -68,10 +69,10 @@ export async function POST(_request: Request, { params }: Params) {
 
 export async function DELETE(_request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { articleId } = await params;
   const parsedArticleId = parseArticleId(articleId);
-  if (!parsedArticleId) return apiError("Invalid article.", 400);
+  if (!parsedArticleId) return apiError(i18n.errors.invalidArticle, 400);
 
   if (
     !(await checkRateLimit(

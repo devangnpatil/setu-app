@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { getPostViewCounts } from "@/lib/post-views";
 import type { PostDocument, PostView, PublicUser, UserDocument } from "@/lib/types";
 
@@ -9,7 +10,7 @@ type Params = { params: Promise<{ username: string }> };
 
 export async function GET(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { username } = await params;
   const normalized = username.toLowerCase();
   const url = new URL(request.url);
@@ -20,7 +21,7 @@ export async function GET(request: Request, { params }: Params) {
     try {
       cursorId = new ObjectId(cursor);
     } catch {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 
@@ -28,7 +29,7 @@ export async function GET(request: Request, { params }: Params) {
   const user = await db.collection<UserDocument>("users").findOne({
     username: normalized,
   });
-  if (!user) return apiError("Profile not found.", 404);
+  if (!user) return apiError(i18n.errors.profileNotFound, 404);
 
   const posts = await db
     .collection<PostDocument>("posts")

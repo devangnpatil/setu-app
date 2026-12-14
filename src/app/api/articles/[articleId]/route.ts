@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { articleSchema } from "@/lib/validation";
 import type { ArticleDocument } from "@/lib/types";
@@ -18,10 +19,10 @@ function parseArticleId(value: string) {
 
 export async function PATCH(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { articleId } = await params;
   const parsedArticleId = parseArticleId(articleId);
-  if (!parsedArticleId) return apiError("Invalid article.", 400);
+  if (!parsedArticleId) return apiError(i18n.errors.invalidArticle, 400);
 
   if (
     !(await checkRateLimit(
@@ -41,11 +42,11 @@ export async function PATCH(request: Request, { params }: Params) {
   const db = await getDb();
   const articles = db.collection<ArticleDocument>("articles");
   const article = await articles.findOne({ _id: parsedArticleId });
-  if (!article) return apiError("Article not found.", 404);
+  if (!article) return apiError(i18n.errors.articleNotFound, 404);
 
   const viewerId = new ObjectId(session.user.id);
   if (!article.authorId.equals(viewerId)) {
-    return apiError("You can only edit your own articles.", 403);
+    return apiError(i18n.errors.onlyOwnArticle, 403);
   }
 
   const updatedAt = new Date();
@@ -60,7 +61,7 @@ export async function PATCH(request: Request, { params }: Params) {
     },
     { returnDocument: "after" },
   );
-  if (!result) return apiError("Article not found.", 404);
+  if (!result) return apiError(i18n.errors.articleNotFound, 404);
 
   return Response.json({
     article: {

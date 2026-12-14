@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createNotification } from "@/lib/notifications";
 import { commentSchema } from "@/lib/validation";
@@ -19,10 +20,10 @@ function parsePostId(value: string) {
 
 export async function GET(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { postId } = await params;
   const parsedPostId = parsePostId(postId);
-  if (!parsedPostId) return apiError("Invalid post.", 400);
+  if (!parsedPostId) return apiError(i18n.errors.invalidPost, 400);
 
   const url = new URL(request.url);
   const cursor = url.searchParams.get("cursor");
@@ -31,7 +32,7 @@ export async function GET(request: Request, { params }: Params) {
     try {
       cursorId = new ObjectId(cursor);
     } catch {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 
@@ -88,10 +89,10 @@ export async function GET(request: Request, { params }: Params) {
 
 export async function POST(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { postId } = await params;
   const parsedPostId = parsePostId(postId);
-  if (!parsedPostId) return apiError("Invalid post.", 400);
+  if (!parsedPostId) return apiError(i18n.errors.invalidPost, 400);
 
   if (
     !(await checkRateLimit(
@@ -110,7 +111,7 @@ export async function POST(request: Request, { params }: Params) {
 
   const db = await getDb();
   const post = await db.collection("posts").findOne({ _id: parsedPostId });
-  if (!post) return apiError("Post not found.", 404);
+  if (!post) return apiError(i18n.errors.postNotFound, 404);
 
   const comment = {
     postId: parsedPostId,

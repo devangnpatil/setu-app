@@ -712,6 +712,15 @@ textarea {
   margin-bottom: 1.5rem;
 }
 
+.create-article-button {
+  margin-bottom: 1.5rem;
+}
+
+.article-composer-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .article-composer input {
   font-size: 1.05rem;
   font-weight: 700;

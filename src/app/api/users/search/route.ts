@@ -2,18 +2,19 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type { PublicUser, UserDocument } from "@/lib/types";
 
 export async function GET(request: Request) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
 
   const url = new URL(request.url);
   const query = url.searchParams.get("q")?.trim() ?? "";
   const cursor = url.searchParams.get("cursor");
 
   if (query.length < 1 || query.length > 50) {
-    return apiError("Search terms must be between 1 and 50 characters.", 400);
+    return apiError(i18n.errors.invalidSearchTerms, 400);
   }
 
   let cursorId: ObjectId | undefined;
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     try {
       cursorId = new ObjectId(cursor);
     } catch {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 

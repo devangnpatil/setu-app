@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { ArticleView } from "@/lib/types";
+import { i18n } from "@/lib/i18n";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en", {
@@ -25,6 +26,7 @@ export function ArticleFeed() {
   const [error, setError] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const load = useCallback(async (nextCursor?: string) => {
     if (nextCursor) setLoadingMore(true);
@@ -33,7 +35,7 @@ export function ArticleFeed() {
     const params = nextCursor ? `?cursor=${nextCursor}` : "";
     const response = await fetch(`/api/articles${params}`);
     if (!response.ok) {
-      setError("Could not load articles.");
+      setError(i18n.articles.loadError);
       setLoading(false);
       setLoadingMore(false);
       return;
@@ -63,7 +65,7 @@ export function ArticleFeed() {
     });
 
     if (!response.ok) {
-      setError("Could not publish your article.");
+      setError(i18n.articles.publishError);
       return;
     }
 
@@ -71,49 +73,76 @@ export function ArticleFeed() {
     setArticles((current) => [data.item, ...current]);
     setTitle("");
     setBody("");
+    setComposerOpen(false);
+  }
+
+  function cancelCreate() {
+    setTitle("");
+    setBody("");
+    setError("");
+    setComposerOpen(false);
   }
 
   return (
     <div>
-      <form className="composer article-composer" onSubmit={publish}>
-        <label htmlFor="article-title">Article title</label>
-        <input
-          id="article-title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          minLength={3}
-          maxLength={120}
-          placeholder="Give your story a clear title"
-          required
-        />
-        <label htmlFor="article-body">Your story</label>
-        <textarea
-          id="article-body"
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          minLength={1}
-          maxLength={10_000}
-          rows={10}
-          placeholder="Write a longer read for your community…"
-          required
-        />
-        <div className="composer-footer">
-          <span className={body.length > 9_500 ? "count warning" : "count"}>
-            {body.length}/10,000
-          </span>
-          <button
-            type="submit"
-            className="button button-primary"
-            disabled={
-              title.trim().length < 3 ||
-              !body.trim() ||
-              body.length > 10_000
-            }
-          >
-            Publish article
-          </button>
-        </div>
-      </form>
+      {!composerOpen ? (
+        <button
+          type="button"
+          className="button button-primary create-article-button"
+          onClick={() => setComposerOpen(true)}
+        >
+          {i18n.articles.create}
+        </button>
+      ) : (
+        <form className="composer article-composer" onSubmit={publish}>
+          <label htmlFor="article-title">{i18n.articles.titleLabel}</label>
+          <input
+            id="article-title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            minLength={3}
+            maxLength={120}
+            placeholder={i18n.articles.titlePlaceholder}
+            required
+          />
+          <label htmlFor="article-body">{i18n.articles.bodyLabel}</label>
+          <textarea
+            id="article-body"
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            minLength={1}
+            maxLength={10_000}
+            rows={10}
+            placeholder={i18n.articles.bodyPlaceholder}
+            required
+          />
+          <div className="composer-footer">
+            <span className={body.length > 9_500 ? "count warning" : "count"}>
+              {body.length}/10,000
+            </span>
+            <div className="article-composer-actions">
+              <button
+                type="button"
+                className="button button-ghost"
+                onClick={cancelCreate}
+              >
+                {i18n.common.cancel}
+              </button>
+              <button
+                type="submit"
+                className="button button-primary"
+                disabled={
+                  title.trim().length < 3 ||
+                  !body.trim() ||
+                  body.length > 10_000
+                }
+              >
+                {i18n.articles.publish}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
 
       {error && (
         <div className="notice notice-error" role="alert">
@@ -123,12 +152,12 @@ export function ArticleFeed() {
 
       {loading ? (
         <div className="loading-state" role="status">
-          Loading articles…
+          {i18n.articles.loading}
         </div>
       ) : articles.length === 0 ? (
         <div className="empty-state">
-          <h2>No articles yet</h2>
-          <p>Publish the first longer read for your community.</p>
+          <h2>{i18n.articles.emptyTitle}</h2>
+          <p>{i18n.articles.emptyDescription}</p>
         </div>
       ) : (
         <div className="article-list">
@@ -153,7 +182,7 @@ export function ArticleFeed() {
                   <span>{article.likeCount} likes</span>
                   <span>{article.commentCount} comments</span>
                 </div>
-                <span>Read article</span>
+                <span>{i18n.articles.readArticle}</span>
               </Link>
             </article>
           ))}
@@ -164,7 +193,9 @@ export function ArticleFeed() {
               disabled={loadingMore}
               onClick={() => void load(cursor)}
             >
-              {loadingMore ? "Loading…" : "Load more"}
+              {loadingMore
+                ? i18n.common.loading
+                : i18n.common.loadMore}
             </button>
           )}
         </div>

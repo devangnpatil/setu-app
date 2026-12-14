@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 type Params = { params: Promise<{ postId: string }> };
@@ -16,10 +17,10 @@ function parsePostId(value: string) {
 
 export async function DELETE(_request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { postId } = await params;
   const parsedPostId = parsePostId(postId);
-  if (!parsedPostId) return apiError("Invalid post.", 400);
+  if (!parsedPostId) return apiError(i18n.errors.invalidPost, 400);
 
   if (
     !(await checkRateLimit(
@@ -39,7 +40,7 @@ export async function DELETE(_request: Request, { params }: Params) {
     authorId: viewerId,
   });
   if (result.deletedCount !== 1) {
-    return apiError("You can only delete your own posts.", 403);
+    return apiError(i18n.errors.onlyOwnPost, 403);
   }
 
   await Promise.all([

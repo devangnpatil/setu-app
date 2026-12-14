@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { commentSchema } from "@/lib/validation";
 import type {
@@ -22,10 +23,10 @@ function parseArticleId(value: string) {
 
 export async function GET(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { articleId } = await params;
   const parsedArticleId = parseArticleId(articleId);
-  if (!parsedArticleId) return apiError("Invalid article.", 400);
+  if (!parsedArticleId) return apiError(i18n.errors.invalidArticle, 400);
 
   const url = new URL(request.url);
   const cursor = url.searchParams.get("cursor");
@@ -34,7 +35,7 @@ export async function GET(request: Request, { params }: Params) {
     try {
       cursorId = new ObjectId(cursor);
     } catch {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 
@@ -88,10 +89,10 @@ export async function GET(request: Request, { params }: Params) {
 
 export async function POST(request: Request, { params }: Params) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
   const { articleId } = await params;
   const parsedArticleId = parseArticleId(articleId);
-  if (!parsedArticleId) return apiError("Invalid article.", 400);
+  if (!parsedArticleId) return apiError(i18n.errors.invalidArticle, 400);
 
   if (
     !(await checkRateLimit(
@@ -112,7 +113,7 @@ export async function POST(request: Request, { params }: Params) {
   const article = await db
     .collection("articles")
     .findOne({ _id: parsedArticleId });
-  if (!article) return apiError("Article not found.", 404);
+  if (!article) return apiError(i18n.errors.articleNotFound, 404);
 
   const comment = {
     articleId: parsedArticleId,

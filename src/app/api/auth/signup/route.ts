@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
 import { checkRateLimit, getClientIdentifier } from "@/lib/rate-limit";
 import { signupSchema } from "@/lib/validation";
+import { i18n } from "@/lib/i18n";
 
 export async function POST(request: Request) {
   if (
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
       60_000,
     ))
   ) {
-    return apiError("Too many signup attempts. Please try again later.", 429);
+    return apiError(i18n.auth.tooManySignup, 429);
   }
 
   const body = await readJson(request);
@@ -33,8 +34,8 @@ export async function POST(request: Request) {
   if (existing) {
     return apiError(
       existing.email === parsed.data.email
-        ? "An account already uses this email."
-        : "This username is already taken.",
+        ? i18n.auth.accountEmailInUse
+        : i18n.auth.usernameInUse,
       409,
     );
   }
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
       error instanceof MongoServerError &&
       error.code === 11000
     ) {
-      return apiError("That email or username is already in use.", 409);
+      return apiError(i18n.auth.emailOrUsernameInUse, 409);
     }
     throw error;
   }

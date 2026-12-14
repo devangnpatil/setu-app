@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type { PublicUser, UserDocument } from "@/lib/types";
 
 type FollowDocument = {
@@ -13,7 +14,7 @@ type FollowDocument = {
 
 export async function GET(request: Request) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
 
   const url = new URL(request.url);
   const mode = url.searchParams.get("mode");
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
     try {
       cursorId = new ObjectId(cursor);
     } catch {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 

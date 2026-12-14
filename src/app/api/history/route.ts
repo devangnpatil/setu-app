@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { i18n } from "@/lib/i18n";
 import type {
   ConversationDocument,
   HistoryView,
@@ -31,7 +32,7 @@ function parseFilter(value: string | null): ActivityFilter {
 
 export async function GET(request: Request) {
   const session = await auth();
-  if (!session?.user?.id) return apiError("Please sign in.", 401);
+  if (!session?.user?.id) return apiError(i18n.errors.signIn, 401);
 
   const url = new URL(request.url);
   const filter = parseFilter(url.searchParams.get("filter"));
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
   if (cursor) {
     before = new Date(cursor);
     if (Number.isNaN(before.getTime())) {
-      return apiError("Invalid pagination cursor.", 400);
+      return apiError(i18n.errors.invalidCursor, 400);
     }
   }
 
