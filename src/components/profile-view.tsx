@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import type { PostView, PublicUser } from "@/lib/types";
+import { formatRelativeDate } from "@/lib/date";
 
 type Tab = "Posts" | "Replies" | "Reposts" | "Media";
 
@@ -11,14 +12,6 @@ function formatJoined(value?: string) {
   if (!value) return "";
   return new Intl.DateTimeFormat("en", {
     month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
-function formatPostDate(value: string) {
-  return new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
     year: "numeric",
   }).format(new Date(value));
 }
@@ -253,13 +246,23 @@ export function ProfileView({ username }: { username: string }) {
             {posts.map((post) => (
               <article className="profile-post" key={post.id}>
                 <div className="profile-post-author">
-                  <div className="avatar" aria-hidden="true">
+                  <Link
+                    className="avatar post-author-avatar"
+                    href={`/profile/${post.author.username}`}
+                    aria-label={`View ${post.author.displayName}'s profile`}
+                  >
                     {post.author.displayName.charAt(0).toUpperCase()}
-                  </div>
+                  </Link>
                   <div>
-                    <strong>{post.author.displayName}</strong>
+                    <Link
+                      className="post-author-link"
+                      href={`/profile/${post.author.username}`}
+                    >
+                      {post.author.displayName}
+                    </Link>
                     <span className="muted">
-                      @{post.author.username} · {formatPostDate(post.createdAt)}
+                      @{post.author.username} ·{" "}
+                      {formatRelativeDate(post.createdAt)}
                     </span>
                   </div>
                 </div>

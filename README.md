@@ -64,6 +64,8 @@ Open `http://localhost:3000`.
 | `AUTH_TRUST_HOST` | Set to `true` for local and supported hosts |
 | `AUTH_GOOGLE_ID` | Google OAuth 2.0 client ID |
 | `AUTH_GOOGLE_SECRET` | Google OAuth 2.0 client secret |
+| `NEXT_PUBLIC_GTM_ID` | Google Tag Manager container ID |
+| `NEXT_PUBLIC_STUN_SERVER` | Optional WebRTC STUN server URL |
 | `APP_URL` | Public app URL included in password reset emails |
 | `SMTP_HOST` | SMTP server hostname |
 | `SMTP_PORT` | SMTP port, normally `587` or `465` |

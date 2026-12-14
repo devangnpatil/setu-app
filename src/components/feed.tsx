@@ -1,16 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
 import type { CommentView, PostView } from "@/lib/types";
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
+import { formatRelativeDate } from "@/lib/date";
 
 function PostCard({
   post,
@@ -19,6 +13,7 @@ function PostCard({
   post: PostView;
   onCommentAdded: (postId: string) => void;
 }) {
+  const { data: session } = useSession();
   const [liked, setLiked] = useState(post.likedByViewer);
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -26,6 +21,10 @@ function PostCard({
   const [commentCursor, setCommentCursor] = useState<string | null>(null);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentText, setCommentText] = useState("");
+  const [isFollowing, setIsFollowing] = useState(
+    post.author.isFollowing ?? false,
+  );
+  const [followBusy, setFollowBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function toggleLike() {
@@ -41,6 +40,24 @@ function PostCard({
       setLikeCount((count) => count + (nextLiked ? -1 : 1));
       setError("Could not update your like.");
     }
+
+  }
+
+  async function toggleFollow() {
+    setFollowBusy(true);
+    setError("");
+    const nextFollowing = !isFollowing;
+    setIsFollowing(nextFollowing);
+
+    const response = await fetch(
+      `/api/users/${post.author.username}/follow`,
+      { method: nextFollowing ? "POST" : "DELETE" },
+    );
+    if (!response.ok) {
+      setIsFollowing(!nextFollowing);
+      setError("Could not update your follow.");
+    }
+    setFollowBusy(false);
   }
 
   async function loadComments(cursor?: string) {
@@ -87,14 +104,45 @@ function PostCard({
   return (
     <article className="post-card">
       <div className="post-head">
-        <div className="avatar" aria-hidden="true">
+        <Link
+          className="avatar post-author-avatar"
+          href={`/profile/${post.author.username}`}
+          aria-label={`View ${post.author.displayName}'s profile`}
+        >
           {post.author.displayName.charAt(0).toUpperCase()}
-        </div>
+        </Link>
         <div>
-          <strong>{post.author.displayName}</strong>
+          <Link
+            className="post-author-link"
+            href={`/profile/${post.author.username}`}
+          >
+            {post.author.displayName}
+          </Link>
           <span className="muted">@{post.author.username}</span>
         </div>
-        <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+        <div className="post-head-actions">
+          {session?.user?.id !== post.author.id && (
+            <button
+              type="button"
+              className={
+                isFollowing
+                  ? "button button-secondary post-follow-button"
+                  : "button button-primary post-follow-button"
+              }
+              disabled={followBusy}
+              onClick={toggleFollow}
+            >
+              {followBusy
+                ? "Saving…"
+                : isFollowing
+                  ? "Following"
+                  : "Follow"}
+            </button>
+          )}
+          <time dateTime={post.createdAt}>
+            {formatRelativeDate(post.createdAt)}
+          </time>
+        </div>
       </div>
       <p className="post-text">{post.text}</p>
       {error && (
@@ -107,19 +155,25 @@ function PostCard({
           className={liked ? "action active" : "action"}
           type="button"
           aria-pressed={liked}
+          aria-label={liked ? "Unlike post" : "Like post"}
+          title={liked ? "Unlike post" : "Like post"}
           onClick={toggleLike}
         >
-          <span aria-hidden="true">{liked ? "♥" : "♡"}</span>
-          {likeCount} {likeCount === 1 ? "like" : "likes"}
+          <span className="action-heart" aria-hidden="true">
+            {liked ? "♥" : "♡"}
+          </span>
+          {likeCount}
         </button>
         <button
           className="action"
           type="button"
           aria-expanded={commentsOpen}
+          aria-label="Show comments"
+          title="Show comments"
           onClick={openComments}
         >
           <span aria-hidden="true">◌</span>
-          {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
+          {post.commentCount}
         </button>
       </div>
       {commentsOpen && (

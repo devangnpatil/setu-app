@@ -31,6 +31,20 @@ export async function GET(request: Request) {
     .limit(20)
     .toArray();
 
+  if (posts.length > 0) {
+    const viewerId = new ObjectId(session.user.id);
+    const viewedAt = new Date();
+    await db.collection("postViews").bulkWrite(
+      posts.map((post) => ({
+        updateOne: {
+          filter: { postId: post._id, userId: viewerId },
+          update: { $set: { createdAt: viewedAt } },
+          upsert: true,
+        },
+      })),
+    );
+  }
+
   const authorIds = [...new Set(posts.map((post) => post.authorId.toString()))];
   const authors = await db
     .collection<UserDocument>("users")
@@ -55,6 +69,18 @@ export async function GET(request: Request) {
     })
     .toArray();
   const likedIds = new Set(liked.map((like) => like.postId.toString()));
+  const follows = await db
+    .collection("follows")
+    .find({
+      followerId: new ObjectId(session.user.id),
+      followingId: {
+        $in: authorIds.map((id) => new ObjectId(id)),
+      },
+    })
+    .toArray();
+  const followingIds = new Set(
+    follows.map((follow) => follow.followingId.toString()),
+  );
 
   const items: PostView[] = posts.map((post) => ({
     id: post._id.toString(),
@@ -69,6 +95,9 @@ export async function GET(request: Request) {
       displayName: "Unknown user",
     },
   }));
+  for (const item of items) {
+    item.author.isFollowing = followingIds.has(item.author.id);
+  }
 
   return Response.json({
     items,

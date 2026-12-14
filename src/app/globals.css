@@ -183,6 +183,15 @@ h2 {
   background: var(--brand-dark);
 }
 
+.button-danger {
+  color: white;
+  background: var(--danger);
+}
+
+.button-danger:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
 .button-secondary {
   border-color: var(--line);
   background: var(--surface);
@@ -891,8 +900,36 @@ textarea {
   flex-direction: column;
 }
 
+.post-author-link {
+  width: fit-content;
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.post-author-link:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+
+.post-author-avatar:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
 .post-head time {
   color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.post-head-actions {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: end;
+}
+
+.post-follow-button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.65rem;
   font-size: 0.82rem;
 }
 
@@ -929,12 +966,19 @@ textarea {
 }
 
 .action {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
   border: 0;
   border-radius: 0.6rem;
   padding: 0.45rem 0.65rem;
   color: inherit;
   background: transparent;
   cursor: pointer;
+}
+
+.action-heart {
+  color: #e11d48;
 }
 
 .action:hover,
@@ -1584,6 +1628,178 @@ textarea {
   margin: 1rem;
 }
 
+.calls-layout {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.calls-start,
+.incoming-calls,
+.active-call,
+.call-history {
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  padding: 1.25rem;
+  background: var(--surface);
+}
+
+.calls-start h2,
+.incoming-calls h2,
+.call-history h2 {
+  margin-bottom: 0.35rem;
+}
+
+.call-start-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.call-start-form label {
+  font-weight: 750;
+}
+
+.call-search {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.call-search > label {
+  font-weight: 750;
+}
+
+.call-search-results {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.call-search-result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 0.85rem;
+  background: var(--surface-soft);
+}
+
+.call-search-result > span:nth-child(2) {
+  display: grid;
+}
+
+.call-search-result small {
+  font-size: 0.82rem;
+}
+
+.call-type-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.call-type-switch button,
+.call-controls button {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.65rem 1rem;
+  color: var(--muted);
+  background: var(--surface-soft);
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.call-type-switch button.active,
+.call-controls button.active {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.incoming-call,
+.call-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 1rem 0;
+}
+
+.incoming-call:first-of-type,
+.call-card:first-child {
+  border-top: 0;
+}
+
+.incoming-call > div,
+.call-card > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.call-card small {
+  color: var(--muted);
+}
+
+.active-call-heading {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.active-call-heading h2 {
+  margin-bottom: 0.15rem;
+}
+
+.active-call-heading p {
+  margin: 0;
+}
+
+.call-media {
+  position: relative;
+  min-height: 24rem;
+  overflow: hidden;
+  margin-top: 1.25rem;
+  border-radius: 1rem;
+  background: #101010;
+}
+
+.remote-video,
+.local-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.remote-video {
+  position: absolute;
+  inset: 0;
+}
+
+.local-video {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  width: clamp(7rem, 22vw, 12rem);
+  height: clamp(5rem, 15vw, 8rem);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 0.75rem;
+  background: #222;
+}
+
+.call-controls {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.call-list {
+  display: grid;
+}
+
 .chat-empty-list {
   border: 0;
   border-radius: 0;
@@ -1770,6 +1986,26 @@ textarea {
 
   .chat-composer {
     grid-template-columns: 1fr;
+  }
+
+  .incoming-call,
+  .call-card,
+  .call-search-result {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .incoming-call button,
+  .call-card button,
+  .call-search-result button {
+    grid-column: 1 / -1;
+  }
+
+  .active-call-heading {
+    flex-direction: column;
+  }
+
+  .call-media {
+    min-height: 18rem;
   }
 
   .profile-page {

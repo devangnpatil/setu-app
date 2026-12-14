@@ -22,6 +22,14 @@ async function ensureIndexes(db: Db) {
     db.collection("users").createIndex({ displayName: 1 }),
     db.collection("posts").createIndex({ createdAt: -1, _id: -1 }),
     db.collection("posts").createIndex({ authorId: 1, createdAt: -1 }),
+    db.collection("postViews").createIndex(
+      { postId: 1, userId: 1 },
+      { unique: true },
+    ),
+    db.collection("postViews").createIndex({
+      userId: 1,
+      createdAt: -1,
+    }),
     db.collection("likes").createIndex(
       { postId: 1, userId: 1 },
       { unique: true },
@@ -70,6 +78,20 @@ async function ensureIndexes(db: Db) {
       recipientId: 1,
       readAt: 1,
     }),
+    db.collection("calls").createIndex({
+      participantIds: 1,
+      startedAt: -1,
+    }),
+    db.collection("calls").createIndex({ status: 1, startedAt: -1 }),
+    db.collection("callSignals").createIndex({
+      callId: 1,
+      recipientId: 1,
+      createdAt: 1,
+    }),
+    db.collection("callSignals").createIndex(
+      { createdAt: 1 },
+      { expireAfterSeconds: 86_400 },
+    ),
     db.collection("passwordResetTokens").createIndex(
       { tokenHash: 1 },
       { unique: true },

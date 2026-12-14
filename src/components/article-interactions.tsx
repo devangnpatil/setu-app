@@ -129,19 +129,23 @@ export function ArticleInteractions({
           type="button"
           className={liked ? "action active" : "action"}
           aria-pressed={liked}
+          aria-label={liked ? "Unlike article" : "Like article"}
+          title={liked ? "Unlike article" : "Like article"}
           onClick={toggleLike}
         >
-          <span aria-hidden="true">{liked ? "♥" : "♡"}</span>
-          {liked ? "Liked" : "Like"}
+          <span className="action-heart" aria-hidden="true">
+            {liked ? "♥" : "♡"}
+          </span>
         </button>
         <button
           type="button"
           className="action"
           aria-expanded={commentsOpen}
+          aria-label="Show comments"
+          title="Show comments"
           onClick={openComments}
         >
           <span aria-hidden="true">◌</span>
-          Comment
         </button>
         <button type="button" className="action" onClick={copyLink}>
           <span aria-hidden="true">↗</span>

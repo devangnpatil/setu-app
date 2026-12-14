@@ -57,6 +57,13 @@ export type PostView = {
   author: PublicUser;
 };
 
+export type PostViewRecord = {
+  _id: ObjectId;
+  postId: ObjectId;
+  userId: ObjectId;
+  createdAt: Date;
+};
+
 export type ArticleDocument = {
   _id: ObjectId;
   authorId: ObjectId;
@@ -162,5 +169,58 @@ export type NotificationView = {
   postId?: string;
   createdAt: string;
   read: boolean;
+};
+
+export type HistoryKind =
+  | "post"
+  | "conversation"
+  | "like"
+  | "comment"
+  | "follow";
+
+export type HistoryView = {
+  id: string;
+  kind: HistoryKind;
+  title: string;
+  description: string;
+  href: string;
+  createdAt: string;
+};
+
+export type CallStatus = "ringing" | "active" | "ended";
+export type CallType = "voice" | "video";
+
+export type CallDocument = {
+  _id: ObjectId;
+  participantIds: ObjectId[];
+  callerId: ObjectId;
+  recipientId: ObjectId;
+  type: CallType;
+  status: CallStatus;
+  startedAt: Date;
+  endedAt?: Date;
+  durationSeconds?: number;
+};
+
+export type CallView = {
+  id: string;
+  callerId: string;
+  recipientId: string;
+  participant: PublicUser;
+  type: CallType;
+  status: CallStatus;
+  startedAt: string;
+  endedAt?: string;
+  durationSeconds?: number;
+};
+
+export type CallSignalDocument = {
+  _id: ObjectId;
+  callId: ObjectId;
+  senderId: ObjectId;
+  recipientId: ObjectId;
+  type: "offer" | "answer" | "candidate";
+  payload: unknown;
+  createdAt: Date;
 };
 

@@ -102,3 +102,8 @@ export const messageSchema = z.object({
   text: z.string().trim().min(1).max(1000),
 });
 
+export const callSchema = z.object({
+  username: usernameSchema,
+  type: z.enum(["voice", "video"]),
+});
+
