@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import type { PostView, PublicUser } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
+import { NavIcon } from "@/components/icons";
+import { DeleteConfirmModal } from "@/components/delete-confirm-modal";
 
 type Tab = "Posts" | "Replies" | "Reposts" | "Media";
 
@@ -40,6 +42,8 @@ export function ProfileView({ username }: { username: string }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [followError, setFollowError] = useState("");
+  const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const load = useCallback(
     async (nextCursor?: string) => {
@@ -90,6 +94,24 @@ export function ProfileView({ username }: { username: string }) {
       setFollowerCount((count) => count + (nextFollowing ? -1 : 1));
       setFollowError("Could not update your follow.");
     }
+
+  }
+
+  async function deletePost(postId: string) {
+    setDeletingPostId(postId);
+    setError("");
+    const response = await fetch(`/api/posts/${postId}`, {
+      method: "DELETE",
+    });
+    if (!response.ok) {
+      setError("Could not delete your post.");
+      setDeletingPostId(null);
+      return;
+    }
+    setPosts((current) => current.filter((post) => post.id !== postId));
+    setPostCount((count) => Math.max(0, count - 1));
+    setDeletingPostId(null);
+    setDeleteTargetId(null);
   }
 
   if (loading) {
@@ -265,7 +287,27 @@ export function ProfileView({ username }: { username: string }) {
                       {formatRelativeDate(post.createdAt)}
                     </span>
                   </div>
+                  {isOwnProfile && (
+                    <button
+                      type="button"
+                      className="button button-secondary post-delete-button"
+                      disabled={deletingPostId === post.id}
+                      aria-label="Delete post"
+                      title="Delete post"
+                      onClick={() => setDeleteTargetId(post.id)}
+                    >
+                      <NavIcon name="delete" size={17} />
+                    </button>
+                  )}
                 </div>
+                <DeleteConfirmModal
+                  open={Boolean(deleteTargetId)}
+                  busy={Boolean(deletingPostId)}
+                  onCancel={() => setDeleteTargetId(null)}
+                  onConfirm={() =>
+                    deleteTargetId ? void deletePost(deleteTargetId) : undefined
+                  }
+                />
                 <p className="post-text">{post.text}</p>
                 <div className="post-actions">
                   <span>{post.likeCount} likes</span>

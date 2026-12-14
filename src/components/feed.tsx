@@ -6,13 +6,16 @@ import { useSession } from "next-auth/react";
 import type { CommentView, PostView } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
 import { NavIcon } from "@/components/icons";
+import { DeleteConfirmModal } from "@/components/delete-confirm-modal";
 
 function PostCard({
   post,
   onCommentAdded,
+  onPostDeleted,
 }: {
   post: PostView;
   onCommentAdded: (postId: string) => void;
+  onPostDeleted: (postId: string) => void;
 }) {
   const { data: session } = useSession();
   const [liked, setLiked] = useState(post.likedByViewer);
@@ -26,6 +29,8 @@ function PostCard({
     post.author.isFollowing ?? false,
   );
   const [followBusy, setFollowBusy] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [error, setError] = useState("");
 
   async function toggleLike() {
@@ -59,6 +64,20 @@ function PostCard({
       setError("Could not update your follow.");
     }
     setFollowBusy(false);
+  }
+
+  async function deletePost() {
+    setDeleteBusy(true);
+    setError("");
+    const response = await fetch(`/api/posts/${post.id}`, {
+      method: "DELETE",
+    });
+    if (!response.ok) {
+      setError("Could not delete your post.");
+      setDeleteBusy(false);
+      return;
+    }
+    onPostDeleted(post.id);
   }
 
   async function loadComments(cursor?: string) {
@@ -122,7 +141,18 @@ function PostCard({
           <span className="muted">@{post.author.username}</span>
         </div>
         <div className="post-head-actions">
-          {session?.user?.id !== post.author.id && (
+          {session?.user?.id === post.author.id ? (
+            <button
+              type="button"
+              className="button button-secondary post-delete-button"
+              disabled={deleteBusy}
+              aria-label="Delete post"
+              title="Delete post"
+              onClick={() => setDeleteConfirmOpen(true)}
+            >
+              <NavIcon name="delete" size={17} />
+            </button>
+          ) : (
             <button
               type="button"
               className={
@@ -145,6 +175,12 @@ function PostCard({
           </time>
         </div>
       </div>
+      <DeleteConfirmModal
+        open={deleteConfirmOpen}
+        busy={deleteBusy}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => void deletePost()}
+      />
       <p className="post-text">{post.text}</p>
       {error && (
         <div className="notice notice-error" role="alert">
@@ -273,9 +309,14 @@ export function Feed() {
       setError("Could not publish your post.");
       return;
     }
+
     const data = await response.json();
     setPosts((current) => [data.item, ...current]);
     setText("");
+  }
+
+  function postDeleted(postId: string) {
+    setPosts((current) => current.filter((post) => post.id !== postId));
   }
 
   function commentAdded(postId: string) {
@@ -298,7 +339,6 @@ export function Feed() {
         </div>
       </section>
       <form className="composer" onSubmit={createPost}>
-        <label htmlFor="post-text">Create a post</label>
         <textarea
           id="post-text"
           value={text}
@@ -341,6 +381,7 @@ export function Feed() {
               key={post.id}
               post={post}
               onCommentAdded={commentAdded}
+              onPostDeleted={postDeleted}
             />
           ))}
           {cursor && (
