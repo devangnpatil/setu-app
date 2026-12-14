@@ -53,6 +53,7 @@ export type PostView = {
   createdAt: string;
   likeCount: number;
   commentCount: number;
+  viewCount: number;
   likedByViewer: boolean;
   author: PublicUser;
 };

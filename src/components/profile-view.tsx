@@ -10,6 +10,15 @@ import { DeleteConfirmModal } from "@/components/delete-confirm-modal";
 
 type Tab = "Posts" | "Replies" | "Reposts" | "Media";
 
+function formatViewCount(value: number) {
+  return new Intl.NumberFormat("en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  })
+    .format(value)
+    .toUpperCase();
+}
+
 function formatJoined(value?: string) {
   if (!value) return "";
   return new Intl.DateTimeFormat("en", {
@@ -312,6 +321,10 @@ export function ProfileView({ username }: { username: string }) {
                 <div className="post-actions">
                   <span>{post.likeCount} likes</span>
                   <span>{post.commentCount} comments</span>
+                  <span className="post-view-count">
+                    <b>{formatViewCount(post.viewCount)}</b>{" "}
+                    {post.viewCount === 1 ? "View" : "Views"}
+                  </span>
                 </div>
               </article>
             ))}

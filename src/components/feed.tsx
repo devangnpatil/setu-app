@@ -6,6 +6,15 @@ import { useSession } from "next-auth/react";
 import type { CommentView, PostView } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
 import { NavIcon } from "@/components/icons";
+
+function formatViewCount(value: number) {
+  return new Intl.NumberFormat("en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  })
+    .format(value)
+    .toUpperCase();
+}
 import { DeleteConfirmModal } from "@/components/delete-confirm-modal";
 
 function PostCard({
@@ -212,6 +221,10 @@ function PostCard({
           <NavIcon name="comment" size={18} />
           {post.commentCount}
         </button>
+        <span className="post-view-count">
+          <b>{formatViewCount(post.viewCount)}</b>{" "}
+          {post.viewCount === 1 ? "View" : "Views"}
+        </span>
       </div>
       {commentsOpen && (
         <div className="comments-panel">

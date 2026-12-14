@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { apiError, readJson, validationError } from "@/lib/api";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { postSchema } from "@/lib/validation";
+import { getPostViewCounts } from "@/lib/post-views";
 import type { PostDocument, PostView, UserDocument } from "@/lib/types";
 
 export async function GET(request: Request) {
@@ -44,6 +45,10 @@ export async function GET(request: Request) {
       })),
     );
   }
+  const viewCounts = await getPostViewCounts(
+    db,
+    posts.map((post) => post._id),
+  );
 
   const authorIds = [...new Set(posts.map((post) => post.authorId.toString()))];
   const authors = await db
@@ -88,6 +93,7 @@ export async function GET(request: Request) {
     createdAt: post.createdAt.toISOString(),
     likeCount: post.likeCount,
     commentCount: post.commentCount,
+    viewCount: viewCounts.get(post._id.toString()) ?? 0,
     likedByViewer: likedIds.has(post._id.toString()),
     author: authorMap.get(post.authorId.toString()) ?? {
       id: post.authorId.toString(),
@@ -131,6 +137,7 @@ export async function POST(request: Request) {
     text: parsed.data.text,
     likeCount: 0,
     commentCount: 0,
+    viewCount: 0,
     createdAt: new Date(),
   };
   const result = await db
@@ -145,6 +152,7 @@ export async function POST(request: Request) {
         createdAt: post.createdAt.toISOString(),
         likeCount: 0,
         commentCount: 0,
+        viewCount: 0,
         likedByViewer: false,
         author: {
           id: session.user.id,

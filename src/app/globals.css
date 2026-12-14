@@ -1023,6 +1023,22 @@ textarea {
   color: var(--muted);
 }
 
+.post-view-count {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  margin-left: auto;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.post-view-count b {
+  display: inline-block;
+  color: var(--ink);
+  font-weight: 900;
+  font-synthesis: weight;
+}
+
 .action {
   display: inline-flex;
   gap: 0.4rem;

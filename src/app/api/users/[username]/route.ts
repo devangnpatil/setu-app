@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { getPostViewCounts } from "@/lib/post-views";
 import type { PostDocument, PostView, PublicUser, UserDocument } from "@/lib/types";
 
 type Params = { params: Promise<{ username: string }> };
@@ -47,6 +48,10 @@ export async function GET(request: Request, { params }: Params) {
     })
     .toArray();
   const likedIds = new Set(liked.map((like) => like.postId.toString()));
+  const viewCounts = await getPostViewCounts(
+    db,
+    posts.map((post) => post._id),
+  );
 
   const publicUser: PublicUser = {
     id: user._id.toString(),
@@ -74,6 +79,7 @@ export async function GET(request: Request, { params }: Params) {
     createdAt: post.createdAt.toISOString(),
     likeCount: post.likeCount,
     commentCount: post.commentCount,
+    viewCount: viewCounts.get(post._id.toString()) ?? 0,
     likedByViewer: likedIds.has(post._id.toString()),
     author: publicUser,
   }));
