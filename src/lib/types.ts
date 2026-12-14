@@ -62,6 +62,9 @@ export type ArticleDocument = {
   authorId: ObjectId;
   title: string;
   body: string;
+  viewCount: number;
+  likeCount: number;
+  commentCount: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -71,7 +74,33 @@ export type ArticleView = {
   title: string;
   body: string;
   createdAt: string;
+  viewCount: number;
+  likeCount: number;
+  commentCount: number;
+  likedByViewer: boolean;
   author: PublicUser;
+};
+
+export type ArticleCommentDocument = {
+  _id: ObjectId;
+  articleId: ObjectId;
+  authorId: ObjectId;
+  text: string;
+  createdAt: Date;
+};
+
+export type ArticleLikeDocument = {
+  _id: ObjectId;
+  articleId: ObjectId;
+  userId: ObjectId;
+  createdAt: Date;
+};
+
+export type ArticleViewRecord = {
+  _id: ObjectId;
+  articleId: ObjectId;
+  userId: ObjectId;
+  createdAt: Date;
 };
 
 export type CommentView = {

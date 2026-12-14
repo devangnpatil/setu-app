@@ -148,6 +148,11 @@ export function ArticleFeed() {
               <Link href={`/articles/${article.id}`} className="article-link">
                 <h2>{article.title}</h2>
                 <p>{preview(article.body)}</p>
+                <div className="article-card-stats">
+                  <span>{article.viewCount} views</span>
+                  <span>{article.likeCount} likes</span>
+                  <span>{article.commentCount} comments</span>
+                </div>
                 <span>Read article</span>
               </Link>
             </article>

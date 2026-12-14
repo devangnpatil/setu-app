@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
 import { ObjectId } from "mongodb";
+import { MongoServerError } from "mongodb";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getDb } from "@/lib/db";
 import { AppShell } from "@/components/app-shell";
-import type { ArticleDocument, UserDocument } from "@/lib/types";
+import { ArticleInteractions } from "@/components/article-interactions";
+import { ArticleEditor } from "@/components/article-editor";
+import type {
+  ArticleDocument,
+  ArticleLikeDocument,
+  ArticleViewRecord,
+  UserDocument,
+} from "@/lib/types";
 
 export const instant = false;
 
@@ -56,6 +64,33 @@ export default async function ArticlePage({ params }: Params) {
     .findOne({ _id: id });
   if (!article) notFound();
 
+  const viewerId = new ObjectId(session.user.id);
+  let recordedView = false;
+  try {
+    await db
+      .collection<Omit<ArticleViewRecord, "_id">>("articleViews")
+      .insertOne({
+        articleId: id,
+        userId: viewerId,
+        createdAt: new Date(),
+      });
+    recordedView = true;
+  } catch (error) {
+    if (!(error instanceof MongoServerError) || error.code !== 11000) {
+      throw error;
+    }
+  }
+
+  if (recordedView) {
+    await db
+      .collection("articles")
+      .updateOne({ _id: id }, { $inc: { viewCount: 1 } });
+  }
+
+  const liked = await db
+    .collection<ArticleLikeDocument>("articleLikes")
+    .findOne({ articleId: id, userId: viewerId });
+
   const author = await db
     .collection<UserDocument>("users")
     .findOne({ _id: article.authorId });
@@ -68,7 +103,12 @@ export default async function ArticlePage({ params }: Params) {
           ← Back to articles
         </Link>
         <p className="eyebrow">Article</p>
-        <h1>{article.title}</h1>
+        <ArticleEditor
+          articleId={article._id.toString()}
+          initialTitle={article.title}
+          initialBody={article.body}
+          canEdit={article.authorId.equals(viewerId)}
+        />
         <div className="article-detail-meta">
           <span className="avatar">
             {author.displayName.charAt(0).toUpperCase()}
@@ -77,10 +117,18 @@ export default async function ArticlePage({ params }: Params) {
             <strong>{author.displayName}</strong>
             <small>
               @{author.username} · {formatDate(article.createdAt)}
+              {article.updatedAt.getTime() > article.createdAt.getTime() &&
+                ` · Updated ${formatDate(article.updatedAt)}`}
             </small>
           </span>
         </div>
-        <div className="article-body">{article.body}</div>
+        <ArticleInteractions
+          articleId={article._id.toString()}
+          initialViewCount={(article.viewCount ?? 0) + (recordedView ? 1 : 0)}
+          initialLikeCount={article.likeCount ?? 0}
+          initialLiked={Boolean(liked)}
+          initialCommentCount={article.commentCount ?? 0}
+        />
       </article>
     </AppShell>
   );

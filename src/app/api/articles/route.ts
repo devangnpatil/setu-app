@@ -33,6 +33,14 @@ export async function GET(request: Request) {
     .sort({ createdAt: -1, _id: -1 })
     .limit(10)
     .toArray();
+  const liked = await db
+    .collection("articleLikes")
+    .find({
+      userId: new ObjectId(session.user.id),
+      articleId: { $in: articles.map((article) => article._id) },
+    })
+    .toArray();
+  const likedIds = new Set(liked.map((like) => like.articleId.toString()));
 
   const authors = await db
     .collection<UserDocument>("users")
@@ -58,6 +66,10 @@ export async function GET(request: Request) {
     title: article.title,
     body: article.body,
     createdAt: article.createdAt.toISOString(),
+    viewCount: article.viewCount ?? 0,
+    likeCount: article.likeCount ?? 0,
+    commentCount: article.commentCount ?? 0,
+    likedByViewer: likedIds.has(article._id.toString()),
     author: authorMap.get(article.authorId.toString()) ?? {
       id: article.authorId.toString(),
       username: "unknown",
@@ -99,6 +111,9 @@ export async function POST(request: Request) {
     authorId: new ObjectId(session.user.id),
     title: parsed.data.title,
     body: parsed.data.body,
+    viewCount: 0,
+    likeCount: 0,
+    commentCount: 0,
     createdAt: now,
     updatedAt: now,
   };
@@ -113,6 +128,10 @@ export async function POST(request: Request) {
         title: article.title,
         body: article.body,
         createdAt: article.createdAt.toISOString(),
+        viewCount: 0,
+        likeCount: 0,
+        commentCount: 0,
+        likedByViewer: false,
         author: {
           id: session.user.id,
           username: session.user.username,

@@ -48,6 +48,19 @@ async function ensureIndexes(db: Db) {
     db.collection("comments").createIndex({ postId: 1, createdAt: -1 }),
     db.collection("articles").createIndex({ createdAt: -1, _id: -1 }),
     db.collection("articles").createIndex({ authorId: 1, createdAt: -1 }),
+    db.collection("articleLikes").createIndex(
+      { articleId: 1, userId: 1 },
+      { unique: true },
+    ),
+    db.collection("articleViews").createIndex(
+      { articleId: 1, userId: 1 },
+      { unique: true },
+    ),
+    db.collection("articleComments").createIndex({
+      articleId: 1,
+      createdAt: -1,
+      _id: -1,
+    }),
     db.collection("notifications").createIndex({
       recipientId: 1,
       createdAt: -1,

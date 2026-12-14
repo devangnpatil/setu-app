@@ -10,7 +10,7 @@ TypeScript, Auth.js, and MongoDB Atlas.
 - Unique usernames and display names
 - People search by username or display name
 - Text posts, likes, and comments
-- Longer-form community articles
+- Longer-form community articles with editing, views, likes, comments, and shareable links
 - Notifications for new follows, likes, and comments
 - Cursor-paginated feed, search, and comments
 - Server-side validation and MongoDB-backed rate limits
