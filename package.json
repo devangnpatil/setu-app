@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "emoji-picker-react": "^5.1.5",
+    "emoji-regex": "^11.0.0",
     "moment": "^2.31.0",
     "mongodb": "^7.9.0",
     "next": "16.5.1",

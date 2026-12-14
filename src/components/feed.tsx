@@ -1,12 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import EmojiPicker, {
+  EmojiStyle,
+  type EmojiClickData,
+} from "emoji-picker-react";
 import type { CommentView, PostView } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
 import { NavIcon } from "@/components/icons";
 import { i18n } from "@/lib/i18n";
+import { EmojiText } from "@/components/emoji-text";
 
 function formatViewCount(value: number) {
   return new Intl.NumberFormat("en", {
@@ -191,7 +196,9 @@ function PostCard({
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={() => void deletePost()}
       />
-      <p className="post-text">{post.text}</p>
+      <p className="post-text">
+        <EmojiText text={post.text} />
+      </p>
       {error && (
         <div className="notice notice-error" role="alert">
           {error}
@@ -262,7 +269,9 @@ function PostCard({
               <div className="comment" key={comment.id}>
                 <strong>{comment.author.displayName}</strong>
                 <span className="muted">@{comment.author.username}</span>
-                <p>{comment.text}</p>
+                <p>
+                  <EmojiText text={comment.text} />
+                </p>
               </div>
             ))}
           </div>
@@ -285,12 +294,15 @@ function PostCard({
 }
 
 export function Feed() {
+  const { data: session } = useSession();
   const [posts, setPosts] = useState<PostView[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [text, setText] = useState("");
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (nextCursor?: string) => {
     if (nextCursor) setLoadingMore(true);
@@ -315,6 +327,23 @@ export function Feed() {
     return () => clearTimeout(timeout);
   }, [load]);
 
+  useEffect(() => {
+    if (!emojiOpen) return;
+
+    function closeOnOutsideClick(event: MouseEvent) {
+      if (
+        emojiPickerRef.current &&
+        !emojiPickerRef.current.contains(event.target as Node)
+      ) {
+        setEmojiOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () =>
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [emojiOpen]);
+
   async function createPost(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -331,6 +360,18 @@ export function Feed() {
     const data = await response.json();
     setPosts((current) => [data.item, ...current]);
     setText("");
+    setEmojiOpen(false);
+  }
+
+  function addEmoji(emoji: string) {
+    setText((current) =>
+      `${current}${current && !current.endsWith(" ") ? " " : ""}${emoji}`,
+    );
+    setEmojiOpen(false);
+  }
+
+  function selectEmoji(emojiData: EmojiClickData) {
+    addEmoji(emojiData.emoji);
   }
 
   function postDeleted(postId: string) {
@@ -351,25 +392,72 @@ export function Feed() {
     <div className="content-column">
       <section className="page-heading">
         <div>
-          <p className="eyebrow">Your community</p>
           <h1>{i18n.nav.home}</h1>
-          <p className="muted">Share a thought and see what is happening.</p>
         </div>
       </section>
       <form className="composer" onSubmit={createPost}>
-        <textarea
-          id="post-text"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          maxLength={280}
-          rows={4}
-          placeholder={i18n.posts.createPrompt}
-          required
-        />
+        <div className="composer-main">
+          <Link
+            className="avatar composer-avatar"
+            href={
+              session?.user?.username
+                ? `/profile/${session.user.username}`
+                : "/profile"
+            }
+            aria-label={
+              session?.user?.name
+                ? `${session.user.name}'s avatar`
+                : "Your avatar"
+            }
+          >
+            {(session?.user?.name ??
+              session?.user?.username ??
+              "U").charAt(0).toUpperCase()}
+          </Link>
+          <textarea
+            id="post-text"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            maxLength={280}
+            rows={4}
+            placeholder={i18n.posts.createPrompt}
+            required
+          />
+        </div>
         <div className="composer-footer">
-          <span className={text.length > 260 ? "count warning" : "count"}>
-            {text.length}/280
-          </span>
+          <div className="composer-tools" ref={emojiPickerRef}>
+            <button
+              type="button"
+              className="composer-emoji-button"
+              aria-label={i18n.posts.emoji}
+              title={i18n.posts.emoji}
+              aria-expanded={emojiOpen}
+              onClick={() => setEmojiOpen((open) => !open)}
+            >
+              <span aria-hidden="true">☺</span>
+            </button>
+            {emojiOpen && (
+              <div
+                className="composer-emoji-picker"
+                role="dialog"
+                aria-label={i18n.posts.emojiPickerLabel}
+              >
+                <EmojiPicker
+                  onEmojiClick={selectEmoji}
+                  emojiStyle={EmojiStyle.APPLE}
+                  colorScheme="auto"
+                  height={320}
+                  width={320}
+                  searchPlaceholder={i18n.posts.emojiSearchPlaceholder}
+                  previewConfig={{ showPreview: false }}
+                  lazyLoadEmojis
+                />
+              </div>
+            )}
+            <span className={text.length > 260 ? "count warning" : "count"}>
+              {text.length}/280
+            </span>
+          </div>
           <button
             className="button button-primary"
             disabled={!text.trim() || text.length > 280}

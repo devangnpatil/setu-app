@@ -145,6 +145,9 @@ export const i18n = {
     updateLikeError: "Could not update your like.",
     updateFollowError: "Could not update your follow.",
     deletePost: "Delete post",
+    emoji: "Add emoji",
+    emojiPickerLabel: "Choose an emoji",
+    emojiSearchPlaceholder: "Search emojis",
   },
   articles: {
     create: "Create article",

@@ -725,6 +725,24 @@ textarea {
   padding: 1.25rem;
 }
 
+.composer-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.composer-avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+}
+
+.composer-avatar:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
 .composer textarea {
   border: 0;
   padding: 0.25rem 0;
@@ -736,6 +754,45 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.composer-tools {
+  position: relative;
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-end;
+}
+
+.composer-emoji-button {
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--brand);
+  background: var(--brand-soft);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.composer-emoji-button:hover {
+  filter: brightness(0.97);
+}
+
+.composer-emoji-picker {
+  position: absolute;
+  bottom: calc(100% + 0.55rem);
+  left: 0;
+  z-index: 20;
+  width: min(320px, calc(100vw - 3rem));
+  border-radius: 0.85rem;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.composer-emoji-picker .epr-main {
+  width: 100% !important;
 }
 
 .article-composer {
@@ -1052,6 +1109,16 @@ textarea {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 1.05rem;
+}
+
+.post-text img,
+.comment p img {
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  margin: 0 0.08em;
+  vertical-align: -0.25em;
+  object-fit: contain;
 }
 
 .post-actions {
