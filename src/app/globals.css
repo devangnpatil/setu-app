@@ -1523,6 +1523,38 @@ textarea {
   border-bottom: 1px solid var(--line);
 }
 
+.profile-reply-text {
+  margin: 0.85rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+}
+
+.profile-reply-context {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 0.85rem;
+  color: inherit;
+  background: var(--surface-soft);
+}
+
+.profile-reply-context:hover {
+  border-color: var(--brand);
+}
+
+.profile-reply-context-author {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.profile-reply-context-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .profile-post-author {
   display: flex;
   gap: 0.75rem;

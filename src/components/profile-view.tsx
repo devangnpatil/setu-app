@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import type { PostView, PublicUser } from "@/lib/types";
+import type { PostView, ProfileReplyView, PublicUser } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
 import { NavIcon } from "@/components/icons";
 import { i18n } from "@/lib/i18n";
@@ -42,6 +42,7 @@ export function ProfileView({ username }: { username: string }) {
   const { data: session } = useSession();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [posts, setPosts] = useState<PostView[]>([]);
+  const [replies, setReplies] = useState<ProfileReplyView[]>([]);
   const [postCount, setPostCount] = useState(0);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
@@ -61,8 +62,11 @@ export function ProfileView({ username }: { username: string }) {
   const load = useCallback(
     async (nextCursor?: string) => {
       if (nextCursor) setLoadingMore(true);
-      const params = nextCursor ? `?cursor=${nextCursor}` : "";
-      const response = await fetch(`/api/users/${username}${params}`);
+      const params = new URLSearchParams();
+      if (nextCursor) params.set("cursor", nextCursor);
+      if (activeTab === i18n.profile.tabs.replies) params.set("tab", "replies");
+      const query = params.size > 0 ? `?${params.toString()}` : "";
+      const response = await fetch(`/api/users/${username}${query}`);
       if (nextCursor) setLoadingMore(false);
       if (!response.ok) {
         setError(i18n.profile.loadError);
@@ -75,13 +79,19 @@ export function ProfileView({ username }: { username: string }) {
       setFollowerCount(data.followerCount);
       setFollowingCount(data.followingCount);
       setIsFollowing(data.isFollowing);
-      setPosts((current) =>
-        nextCursor ? [...current, ...data.items] : data.items,
-      );
+      if (activeTab === i18n.profile.tabs.replies) {
+        setReplies((current) =>
+          nextCursor ? [...current, ...data.replies] : data.replies,
+        );
+      } else {
+        setPosts((current) =>
+          nextCursor ? [...current, ...data.items] : data.items,
+        );
+      }
       setCursor(data.nextCursor);
       setLoading(false);
     },
-    [username],
+    [activeTab, username],
   );
 
   useEffect(() => {
@@ -281,7 +291,65 @@ export function ProfileView({ username }: { username: string }) {
           ))}
         </div>
 
-        {activeTab !== i18n.profile.tabs.posts ? (
+        {activeTab === i18n.profile.tabs.replies ? (
+          replies.length === 0 ? (
+            <div className="empty-state">
+              <h2>No replies yet</h2>
+              <p>{user.displayName} has not replied to any posts.</p>
+            </div>
+          ) : (
+            <div className="profile-post-list">
+              {replies.map((reply) => (
+                <article className="profile-post profile-reply" key={reply.id}>
+                  <div className="profile-post-author">
+                    <Link
+                      className="avatar post-author-avatar"
+                      href={`/profile/${reply.author.username}`}
+                    >
+                      {reply.author.displayName.charAt(0).toUpperCase()}
+                    </Link>
+                    <div>
+                      <Link
+                        className="post-author-link"
+                        href={`/profile/${reply.author.username}`}
+                      >
+                        {reply.author.displayName}
+                      </Link>
+                      <span className="muted">
+                        @{reply.author.username} ·{" "}
+                        {formatRelativeDate(reply.createdAt)}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="profile-reply-text">{reply.text}</p>
+                  <Link
+                    className="profile-reply-context"
+                    href={`/posts/${reply.post.id}`}
+                  >
+                    <span className="profile-reply-context-author">
+                      Replying to @{reply.post.author.username}
+                    </span>
+                    <span className="profile-reply-context-text">
+                      {reply.post.text}
+                    </span>
+                  </Link>
+                </article>
+              ))}
+              {cursor && (
+                <button
+                  className="button button-secondary load-more"
+                  type="button"
+                  onClick={() => load(cursor)}
+                  disabled={loadingMore}
+                >
+                  {loadingMore
+                    ? i18n.common.loading
+                    : i18n.common.loadMore}
+                </button>
+              )}
+            </div>
+          )
+        ) : activeTab !== i18n.profile.tabs.posts ? (
           <div className="empty-state">
             <h2>No {activeTab.toLowerCase()} yet</h2>
             <p>{user.displayName} has not added any {activeTab.toLowerCase()}.</p>

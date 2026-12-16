@@ -118,6 +118,14 @@ export type CommentView = {
   author: PublicUser;
 };
 
+export type ProfileReplyView = {
+  id: string;
+  text: string;
+  createdAt: string;
+  author: PublicUser;
+  post: PostView;
+};
+
 export type ConversationDocument = {
   _id: ObjectId;
   participantKey: string;
