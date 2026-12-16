@@ -348,39 +348,93 @@ function PostCard({
 
 export function Feed() {
   const { data: session } = useSession();
+  const [activeFeed, setActiveFeed] = useState<"for-you" | "following">(
+    "for-you",
+  );
   const [posts, setPosts] = useState<PostView[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [paginationError, setPaginationError] = useState(false);
   const [error, setError] = useState("");
   const [text, setText] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaBusy, setMediaBusy] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
+  const loadRequestRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const paginationSentinelRef = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async (nextCursor?: string) => {
-    if (nextCursor) setLoadingMore(true);
-    const params = nextCursor ? `?cursor=${nextCursor}` : "";
-    const response = await fetch(`/api/posts${params}`);
-    if (nextCursor) setLoadingMore(false);
-    if (!response.ok) {
-      setError(i18n.posts.loadError);
-      setLoading(false);
-      return;
-    }
-    const data = await response.json();
-    setPosts((current) =>
-      nextCursor ? [...current, ...data.items] : data.items,
-    );
-    setCursor(data.nextCursor);
-    setLoading(false);
-  }, []);
+  const load = useCallback(
+    async (nextCursor?: string) => {
+      if (nextCursor && loadingMoreRef.current) return;
+      const requestId = ++loadRequestRef.current;
+      if (nextCursor) {
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+      }
+      const params = new URLSearchParams({ feed: activeFeed });
+      if (nextCursor) params.set("cursor", nextCursor);
+      try {
+        const response = await fetch(`/api/posts?${params.toString()}`);
+        if (requestId !== loadRequestRef.current) return;
+        if (!response.ok) {
+          setError(i18n.posts.loadError);
+          setLoading(false);
+          if (nextCursor) setPaginationError(true);
+          return;
+        }
+        const data = await response.json();
+        if (requestId !== loadRequestRef.current) return;
+        setPosts((current) =>
+          nextCursor ? [...current, ...data.items] : data.items,
+        );
+        setCursor(data.nextCursor);
+        setLoading(false);
+        setPaginationError(false);
+      } catch {
+        if (requestId !== loadRequestRef.current) return;
+        setError(i18n.posts.loadError);
+        setLoading(false);
+        if (nextCursor) setPaginationError(true);
+      } finally {
+        if (nextCursor && requestId === loadRequestRef.current) {
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+        }
+      }
+    },
+    [activeFeed],
+  );
 
   useEffect(() => {
     const timeout = setTimeout(() => load(), 0);
     return () => clearTimeout(timeout);
   }, [load]);
+
+  useEffect(() => {
+    const sentinel = paginationSentinelRef.current;
+    if (
+      !sentinel ||
+      !cursor ||
+      loading ||
+      loadingMore ||
+      paginationError ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) void load(cursor);
+      },
+      { rootMargin: "400px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [cursor, load, loading, loadingMore, paginationError]);
 
   useEffect(() => {
     if (!emojiOpen) return;
@@ -476,8 +530,41 @@ export function Feed() {
     );
   }
 
+  function changeFeed(feed: "for-you" | "following") {
+    if (feed === activeFeed) return;
+    loadRequestRef.current += 1;
+    loadingMoreRef.current = false;
+    setActiveFeed(feed);
+    setPosts([]);
+    setCursor(null);
+    setLoading(true);
+    setLoadingMore(false);
+    setPaginationError(false);
+    setError("");
+  }
+
   return (
     <div className="content-column">
+      <div className="home-feed-tabs" role="tablist" aria-label="Post feeds">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeFeed === "for-you"}
+          className={activeFeed === "for-you" ? "active" : undefined}
+          onClick={() => changeFeed("for-you")}
+        >
+          {i18n.posts.feedForYou}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeFeed === "following"}
+          className={activeFeed === "following" ? "active" : undefined}
+          onClick={() => changeFeed("following")}
+        >
+          {i18n.posts.feedFollowing}
+        </button>
+      </div>
       <form className="composer" onSubmit={createPost}>
         <div className="composer-main">
           <Link
@@ -502,7 +589,7 @@ export function Feed() {
             value={text}
             onChange={(event) => setText(event.target.value)}
             maxLength={280}
-            rows={4}
+            rows={3}
             placeholder={i18n.posts.createPrompt}
           />
         </div>
@@ -554,10 +641,10 @@ export function Feed() {
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/gif,image/webp"
+                aria-label="Add image"
                 onChange={selectMedia}
               />
-              <span aria-hidden="true">▧</span>
-              <span className="sr-only">Add image</span>
+              <NavIcon name="image" size={20} />
             </label>
             <span className={text.length > 260 ? "count warning" : "count"}>
               {text.length}/280
@@ -595,16 +682,31 @@ export function Feed() {
               onPostDeleted={postDeleted}
             />
           ))}
-          {cursor && (
-            <button
-              className="button button-secondary load-more"
-              type="button"
-              onClick={() => load(cursor)}
-              disabled={loadingMore}
-            >
-              {loadingMore ? i18n.common.loading : i18n.common.loadMore}
-            </button>
+        </div>
+      )}
+      {cursor && !loading && (
+        <div
+          ref={paginationSentinelRef}
+          className="feed-pagination"
+          aria-busy={loadingMore}
+        >
+          {loadingMore && (
+            <span className="feed-pagination-status" role="status">
+              <span className="feed-spinner" aria-hidden="true" />
+              {i18n.common.loading}
+            </span>
           )}
+          <button
+            className="button button-ghost feed-load-more"
+            type="button"
+            onClick={() => {
+              setError("");
+              void load(cursor);
+            }}
+            disabled={loadingMore}
+          >
+            {loadingMore ? i18n.common.loading : i18n.common.loadMore}
+          </button>
         </div>
       )}
     </div>

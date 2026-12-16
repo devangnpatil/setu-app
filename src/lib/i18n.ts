@@ -123,6 +123,8 @@ export const i18n = {
     post: "Post",
     publishError: "Could not publish your post.",
     loadError: "Could not load the feed.",
+    feedForYou: "For you",
+    feedFollowing: "Following",
     deleteError: "Could not delete your post.",
     deleteTitle: "Delete this post?",
     deleteDescription:

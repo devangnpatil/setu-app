@@ -25,14 +25,22 @@ export async function GET(request: Request) {
   }
 
   const db = await getDb();
-  const feedViewerId = new ObjectId(session.user.id);
-  const followingRelations = await db
-    .collection("follows")
-    .find({ followerId: feedViewerId })
-    .toArray();
-  const feedFollowingIds = followingRelations.map((follow) => follow.followingId);
+  const viewerId = new ObjectId(session.user.id);
+  const feed = url.searchParams.get("feed");
+  const followingRelations =
+    feed === "following"
+      ? await db
+          .collection("follows")
+          .find({ followerId: viewerId })
+          .toArray()
+      : [];
+  const feedFollowingIds = followingRelations.map(
+    (follow) => follow.followingId,
+  );
   const query = {
-    authorId: { $in: feedFollowingIds },
+    ...(feed === "following"
+      ? { authorId: { $in: feedFollowingIds } }
+      : {}),
     ...(cursorId ? { _id: { $lt: cursorId } } : {}),
   };
   const posts = await db
@@ -43,7 +51,6 @@ export async function GET(request: Request) {
     .toArray();
 
   if (posts.length > 0) {
-    const viewerId = new ObjectId(session.user.id);
     const viewedAt = new Date();
     await db.collection("postViews").bulkWrite(
       posts.map((post) => ({
@@ -87,7 +94,7 @@ export async function GET(request: Request) {
   const follows = await db
     .collection("follows")
     .find({
-      followerId: new ObjectId(session.user.id),
+      followerId: viewerId,
       followingId: {
         $in: authorIds.map((id) => new ObjectId(id)),
       },

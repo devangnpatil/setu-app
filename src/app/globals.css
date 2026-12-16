@@ -671,6 +671,54 @@ textarea {
   margin: 0 auto;
 }
 
+.home-feed-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  margin-bottom: 1rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.home-feed-tabs > button {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0.75rem 1rem;
+  color: var(--muted);
+  background: transparent;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.home-feed-tabs > button:hover {
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+
+.home-feed-tabs > button[aria-selected="true"] {
+  color: var(--ink);
+}
+
+.home-feed-tabs > button[aria-selected="true"]::after {
+  position: absolute;
+  right: 20%;
+  bottom: -1px;
+  left: 20%;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--brand);
+  content: "";
+}
+
 .page-heading {
   display: flex;
   margin-bottom: 1.5rem;
@@ -748,6 +796,7 @@ textarea {
   padding: 0.25rem 0;
   font-size: 1.1rem;
   resize: none;
+  min-height: 5rem;
 }
 
 .composer-footer {
@@ -757,18 +806,45 @@ textarea {
 }
 
 .composer-media-button {
-  display: inline-grid;
-  width: 2.5rem;
-  height: 2.25rem;
-  place-items: center;
-  border-radius: 0.5rem;
+  position: relative;
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0;
   color: var(--brand);
-  background: var(--brand-soft);
+  background: var(--surface);
+  transition:
+    border-color 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease;
   cursor: pointer;
 }
 
+.composer-media-button:hover,
+.composer-media-button:focus-within {
+  border-color: var(--brand);
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+}
+
+.composer-media-button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+}
+
 .composer-media-button input {
-  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .composer-media-preview {
@@ -816,28 +892,37 @@ textarea {
   background: var(--surface-soft);
 }
 
+.composer label.composer-media-button {
+  display: inline-flex;
+  gap: 0;
+  font-weight: 400;
+}
+
 .composer-tools {
   position: relative;
   display: flex;
-  gap: 0.65rem;
-  align-items: flex-end;
+  gap: 0.55rem;
+  align-items: center;
 }
 
 .composer-emoji-button {
   display: inline-grid;
-  width: 2.5rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
-  border: 0;
-  border-radius: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
   color: var(--brand);
-  background: var(--brand-soft);
+  background: var(--surface);
   font-size: 1.25rem;
   cursor: pointer;
 }
 
-.composer-emoji-button:hover {
-  filter: brightness(0.97);
+.composer-emoji-button:hover,
+.composer-emoji-button[aria-expanded="true"] {
+  border-color: var(--brand);
+  color: var(--brand-dark);
+  background: var(--brand-soft);
 }
 
 .composer-emoji-picker {
@@ -1042,6 +1127,7 @@ textarea {
 
 .post-card {
   padding: 1.25rem;
+  animation: post-appear 180ms ease-out both;
 }
 
 .post-head {
@@ -1277,6 +1363,62 @@ textarea {
 .load-more {
   width: fit-content;
   margin: 0.75rem auto;
+}
+
+.feed-pagination {
+  display: flex;
+  min-height: 5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.feed-pagination-status {
+  display: inline-flex;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.feed-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--line);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: feed-spin 700ms linear infinite;
+}
+
+.feed-load-more {
+  min-height: 2.25rem;
+}
+
+@keyframes feed-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes post-appear {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-spinner,
+  .post-card {
+    animation: none;
+  }
 }
 
 .empty-state,

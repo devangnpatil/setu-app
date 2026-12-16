@@ -210,7 +210,6 @@ export function PostDetail({ initialPost }: { initialPost: PostView }) {
         </span>
       </div>
       <div className="comments-panel">
-        <h2>{i18n.common.comments}</h2>
         <form className="comment-form" onSubmit={addComment}>
           <label className="sr-only" htmlFor={`comment-detail-${post.id}`}>
             {i18n.posts.addComment}
@@ -234,9 +233,6 @@ export function PostDetail({ initialPost }: { initialPost: PostView }) {
         </form>
         {commentsLoading && comments.length === 0 && (
           <p className="muted">{i18n.posts.loadingComments}</p>
-        )}
-        {!commentsLoading && comments.length === 0 && (
-          <p className="muted">{i18n.posts.noComments}</p>
         )}
         <div className="comment-list">
           {comments.map((comment) => (

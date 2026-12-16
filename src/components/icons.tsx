@@ -8,6 +8,7 @@ type IconName =
   | "history"
   | "articles"
   | "comment"
+  | "image"
   | "delete"
   | "heart"
   | "profile";
@@ -93,6 +94,14 @@ export function NavIcon({
       return (
         <svg {...common}>
           <path d="M1.75 10a8 8 0 0 1 8-8h4.37a8.13 8.13 0 0 1 3.93 15.24L10 21.7V18h-.07a8 8 0 0 1-8.18-8m2 0a6 6 0 0 0 6.14 6H12v2.3l5.09-2.8A6.13 6.13 0 0 0 14.12 4H9.75a6 6 0 0 0-6 6" />
+        </svg>
+      );
+    case "image":
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="m21 15-5-5L5 21" />
         </svg>
       );
     case "delete":
