@@ -42,12 +42,26 @@ export const postSchema = z
       .default(""),
     mediaUrl: z
       .string()
-      .max(3_000_000)
+      .max(1_400_000)
       .refine(
-        (value) =>
-          value === "" ||
-          /^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(value),
-        "Only JPEG, PNG, GIF, and WebP images are supported.",
+        (value) => {
+          if (value === "") return true;
+          const prefix = "data:image/webp;base64,";
+          if (
+            !value.startsWith(prefix) ||
+            !/^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(prefix.length))
+          ) {
+            return false;
+          }
+          const encoded = value.slice(prefix.length);
+          const padding = encoded.endsWith("==")
+            ? 2
+            : encoded.endsWith("=")
+              ? 1
+              : 0;
+          return encoded.length * 0.75 - padding <= 1_000_000;
+        },
+        "Post images must be compressed WebP files smaller than 1 MB.",
       )
       .optional(),
   })
