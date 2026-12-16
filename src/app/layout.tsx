@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Script from "next/script";
 import { SessionProvider } from "@/components/session-provider";
 import { GoogleAnalytics } from "@/components/google-analytics";
+import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import "./globals.css";
 
 const themeScript = `(function(){try{var theme=localStorage.getItem("setu-theme");if(theme!=="dark"&&theme!=="light"){theme=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme;}catch(error){var fallback=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=fallback;document.documentElement.style.colorScheme=fallback;}})();`;
@@ -13,6 +14,33 @@ export const metadata: Metadata = {
     template: "%s · Setu",
   },
   description: "A thoughtful place to share and connect.",
+  appleWebApp: {
+    capable: true,
+    title: "Setu",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      {
+        url: "/icons/setu-icon.svg",
+        sizes: "any",
+        type: "image/svg+xml",
+      },
+      { url: "/icons/setu-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/setu-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+};
+
+export const viewport = {
+  themeColor: "#c2410c",
 };
 
 export default function RootLayout({
@@ -45,7 +73,10 @@ export default function RootLayout({
             />
           </noscript>
         )}
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <ServiceWorkerRegistration />
+          {children}
+        </SessionProvider>
         <footer className="copyright">
           <span>© 2026</span>
           <a
