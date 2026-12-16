@@ -1111,6 +1111,15 @@ textarea {
   font-size: 1.05rem;
 }
 
+.post-detail-link {
+  display: block;
+  color: inherit;
+}
+
+.post-detail-card {
+  width: 100%;
+}
+
 .post-text img,
 .comment p img {
   display: inline-block;

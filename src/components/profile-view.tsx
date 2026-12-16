@@ -336,7 +336,12 @@ export function ProfileView({ username }: { username: string }) {
                     deleteTargetId ? void deletePost(deleteTargetId) : undefined
                   }
                 />
-                <p className="post-text">{post.text}</p>
+                <Link
+                  className="post-text post-detail-link"
+                  href={`/posts/${post.id}`}
+                >
+                  {post.text}
+                </Link>
                 <div className="post-actions">
                   <span>{post.likeCount} likes</span>
                   <span>{post.commentCount} comments</span>

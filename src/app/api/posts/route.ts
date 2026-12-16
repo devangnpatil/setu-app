@@ -25,7 +25,16 @@ export async function GET(request: Request) {
   }
 
   const db = await getDb();
-  const query = cursorId ? { _id: { $lt: cursorId } } : {};
+  const feedViewerId = new ObjectId(session.user.id);
+  const followingRelations = await db
+    .collection("follows")
+    .find({ followerId: feedViewerId })
+    .toArray();
+  const feedFollowingIds = followingRelations.map((follow) => follow.followingId);
+  const query = {
+    authorId: { $in: feedFollowingIds },
+    ...(cursorId ? { _id: { $lt: cursorId } } : {}),
+  };
   const posts = await db
     .collection<PostDocument>("posts")
     .find(query)

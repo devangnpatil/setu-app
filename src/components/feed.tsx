@@ -61,7 +61,6 @@ function PostCard({
       setLikeCount((count) => count + (nextLiked ? -1 : 1));
       setError(i18n.posts.updateLikeError);
     }
-
   }
 
   async function toggleFollow() {
@@ -70,10 +69,9 @@ function PostCard({
     const nextFollowing = !isFollowing;
     setIsFollowing(nextFollowing);
 
-    const response = await fetch(
-      `/api/users/${post.author.username}/follow`,
-      { method: nextFollowing ? "POST" : "DELETE" },
-    );
+    const response = await fetch(`/api/users/${post.author.username}/follow`, {
+      method: nextFollowing ? "POST" : "DELETE",
+    });
     if (!response.ok) {
       setIsFollowing(!nextFollowing);
       setError(i18n.posts.updateFollowError);
@@ -196,9 +194,9 @@ function PostCard({
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={() => void deletePost()}
       />
-      <p className="post-text">
+      <Link className="post-text post-detail-link" href={`/posts/${post.id}`}>
         <EmojiText text={post.text} />
-      </p>
+      </Link>
       {error && (
         <div className="notice notice-error" role="alert">
           {error}
@@ -209,9 +207,7 @@ function PostCard({
           className={liked ? "action active" : "action"}
           type="button"
           aria-pressed={liked}
-          aria-label={
-            liked ? i18n.posts.unlikeAria : i18n.posts.likeAria
-          }
+          aria-label={liked ? i18n.posts.unlikeAria : i18n.posts.likeAria}
           title={liked ? i18n.posts.unlikeAria : i18n.posts.likeAria}
           onClick={toggleLike}
         >
@@ -282,9 +278,7 @@ function PostCard({
               onClick={() => loadComments(commentCursor)}
               disabled={commentsLoading}
             >
-              {commentsLoading
-                ? i18n.common.loading
-                : i18n.common.loadMore}
+              {commentsLoading ? i18n.common.loading : i18n.common.loadMore}
             </button>
           )}
         </div>
@@ -340,8 +334,7 @@ export function Feed() {
     }
 
     document.addEventListener("mousedown", closeOnOutsideClick);
-    return () =>
-      document.removeEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
   }, [emojiOpen]);
 
   async function createPost(event: React.FormEvent<HTMLFormElement>) {
@@ -364,8 +357,9 @@ export function Feed() {
   }
 
   function addEmoji(emoji: string) {
-    setText((current) =>
-      `${current}${current && !current.endsWith(" ") ? " " : ""}${emoji}`,
+    setText(
+      (current) =>
+        `${current}${current && !current.endsWith(" ") ? " " : ""}${emoji}`,
     );
     setEmojiOpen(false);
   }
@@ -390,11 +384,6 @@ export function Feed() {
 
   return (
     <div className="content-column">
-      <section className="page-heading">
-        <div>
-          <h1>{i18n.nav.home}</h1>
-        </div>
-      </section>
       <form className="composer" onSubmit={createPost}>
         <div className="composer-main">
           <Link
@@ -410,9 +399,9 @@ export function Feed() {
                 : "Your avatar"
             }
           >
-            {(session?.user?.name ??
-              session?.user?.username ??
-              "U").charAt(0).toUpperCase()}
+            {(session?.user?.name ?? session?.user?.username ?? "U")
+              .charAt(0)
+              .toUpperCase()}
           </Link>
           <textarea
             id="post-text"
@@ -497,9 +486,7 @@ export function Feed() {
               onClick={() => load(cursor)}
               disabled={loadingMore}
             >
-              {loadingMore
-                ? i18n.common.loading
-                : i18n.common.loadMore}
+              {loadingMore ? i18n.common.loading : i18n.common.loadMore}
             </button>
           )}
         </div>
@@ -507,4 +494,3 @@ export function Feed() {
     </div>
   );
 }
-
