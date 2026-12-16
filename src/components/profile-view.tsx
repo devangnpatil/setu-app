@@ -7,6 +7,7 @@ import type { PostView, ProfileReplyView, PublicUser } from "@/lib/types";
 import { formatRelativeDate } from "@/lib/date";
 import { NavIcon } from "@/components/icons";
 import { i18n } from "@/lib/i18n";
+import { EmojiText } from "@/components/emoji-text";
 import { DeleteConfirmModal } from "@/components/delete-confirm-modal";
 
 type Tab =
@@ -65,6 +66,7 @@ export function ProfileView({ username }: { username: string }) {
       const params = new URLSearchParams();
       if (nextCursor) params.set("cursor", nextCursor);
       if (activeTab === i18n.profile.tabs.replies) params.set("tab", "replies");
+      if (activeTab === i18n.profile.tabs.media) params.set("tab", "media");
       const query = params.size > 0 ? `?${params.toString()}` : "";
       const response = await fetch(`/api/users/${username}${query}`);
       if (nextCursor) setLoadingMore(false);
@@ -349,7 +351,8 @@ export function ProfileView({ username }: { username: string }) {
               )}
             </div>
           )
-        ) : activeTab !== i18n.profile.tabs.posts ? (
+        ) : activeTab !== i18n.profile.tabs.posts &&
+          activeTab !== i18n.profile.tabs.media ? (
           <div className="empty-state">
             <h2>No {activeTab.toLowerCase()} yet</h2>
             <p>{user.displayName} has not added any {activeTab.toLowerCase()}.</p>
@@ -408,8 +411,14 @@ export function ProfileView({ username }: { username: string }) {
                   className="post-text post-detail-link"
                   href={`/posts/${post.id}`}
                 >
-                  {post.text}
+                  {post.text && <EmojiText text={post.text} />}
                 </Link>
+                {post.mediaUrl && (
+                  <Link className="post-media-link" href={`/posts/${post.id}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="post-media" src={post.mediaUrl} alt="Post media" />
+                  </Link>
+                )}
                 <div className="post-actions">
                   <span>{post.likeCount} likes</span>
                   <span>{post.commentCount} comments</span>

@@ -53,6 +53,7 @@ export default async function PostPage({ params }: Params) {
   const initialPost: PostView = {
     id: post._id.toString(),
     text: post.text,
+    ...(post.mediaUrl ? { mediaUrl: post.mediaUrl } : {}),
     createdAt: post.createdAt.toISOString(),
     likeCount: post.likeCount,
     commentCount: post.commentCount,

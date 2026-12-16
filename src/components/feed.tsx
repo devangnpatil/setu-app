@@ -13,6 +13,55 @@ import { NavIcon } from "@/components/icons";
 import { i18n } from "@/lib/i18n";
 import { EmojiText } from "@/components/emoji-text";
 
+const maxSourceImageBytes = 2 * 1024 * 1024;
+const maxCompressedImageBytes = 1_000_000;
+
+async function compressImage(file: File): Promise<string> {
+  const image = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 2048 / Math.max(image.width, image.height));
+    let width = Math.max(1, Math.round(image.width * scale));
+    let height = Math.max(1, Math.round(image.height * scale));
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image compression is unavailable.");
+
+    for (let resizeAttempt = 0; resizeAttempt < 8; resizeAttempt += 1) {
+      canvas.width = width;
+      canvas.height = height;
+      context.clearRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
+
+      for (const quality of [0.82, 0.72, 0.62, 0.52, 0.42, 0.32]) {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/webp", quality),
+        );
+        if (!blob || blob.type !== "image/webp") {
+          throw new Error("This browser cannot compress images to WebP.");
+        }
+        if (blob.size <= maxCompressedImageBytes) {
+          return await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (typeof reader.result === "string") resolve(reader.result);
+              else reject(new Error("Could not read the compressed image."));
+            };
+            reader.onerror = () =>
+              reject(new Error("Could not read the compressed image."));
+            reader.readAsDataURL(blob);
+          });
+        }
+      }
+
+      width = Math.max(1, Math.floor(width * 0.8));
+      height = Math.max(1, Math.floor(height * 0.8));
+    }
+  } finally {
+    image.close();
+  }
+  throw new Error("This image could not be compressed below 1 MB.");
+}
+
 function formatViewCount(value: number) {
   return new Intl.NumberFormat("en", {
     notation: "compact",
@@ -195,8 +244,18 @@ function PostCard({
         onConfirm={() => void deletePost()}
       />
       <Link className="post-text post-detail-link" href={`/posts/${post.id}`}>
-        <EmojiText text={post.text} />
+        {post.text && <EmojiText text={post.text} />}
       </Link>
+      {post.mediaUrl && (
+        <Link className="post-media-link" href={`/posts/${post.id}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="post-media"
+            src={post.mediaUrl}
+            alt="Post media"
+          />
+        </Link>
+      )}
       {error && (
         <div className="notice notice-error" role="alert">
           {error}
@@ -295,6 +354,8 @@ export function Feed() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [text, setText] = useState("");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
 
@@ -343,7 +404,7 @@ export function Feed() {
     const response = await fetch("/api/posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, mediaUrl }),
     });
     if (!response.ok) {
       setError(i18n.posts.publishError);
@@ -353,6 +414,7 @@ export function Feed() {
     const data = await response.json();
     setPosts((current) => [data.item, ...current]);
     setText("");
+    setMediaUrl("");
     setEmojiOpen(false);
   }
 
@@ -366,6 +428,38 @@ export function Feed() {
 
   function selectEmoji(emojiData: EmojiClickData) {
     addEmoji(emojiData.emoji);
+  }
+
+  async function selectMedia(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (
+      !["image/jpeg", "image/png", "image/gif", "image/webp"].includes(
+        file.type,
+      )
+    ) {
+      setError("Choose a JPEG, PNG, GIF, or WebP image.");
+      return;
+    }
+    if (file.size > maxSourceImageBytes) {
+      setError("Images must be smaller than 2 MB.");
+      return;
+    }
+
+    setMediaBusy(true);
+    setError("");
+    try {
+      setMediaUrl(await compressImage(file));
+    } catch (compressionError) {
+      setError(
+        compressionError instanceof Error
+          ? compressionError.message
+          : "Could not compress the selected image.",
+      );
+    } finally {
+      setMediaBusy(false);
+    }
   }
 
   function postDeleted(postId: string) {
@@ -410,9 +504,22 @@ export function Feed() {
             maxLength={280}
             rows={4}
             placeholder={i18n.posts.createPrompt}
-            required
           />
         </div>
+        {mediaUrl && (
+          <div className="composer-media-preview">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={mediaUrl} alt="Selected post image" />
+            <button
+              type="button"
+              className="composer-media-remove"
+              aria-label="Remove selected image"
+              onClick={() => setMediaUrl("")}
+            >
+              ×
+            </button>
+          </div>
+        )}
         <div className="composer-footer">
           <div className="composer-tools" ref={emojiPickerRef}>
             <button
@@ -443,13 +550,22 @@ export function Feed() {
                 />
               </div>
             )}
+            <label className="composer-media-button" title="Add image">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                onChange={selectMedia}
+              />
+              <span aria-hidden="true">▧</span>
+              <span className="sr-only">Add image</span>
+            </label>
             <span className={text.length > 260 ? "count warning" : "count"}>
               {text.length}/280
             </span>
           </div>
           <button
             className="button button-primary"
-            disabled={!text.trim() || text.length > 280}
+            disabled={mediaBusy || (!text.trim() && !mediaUrl) || text.length > 280}
           >
             {i18n.posts.post}
           </button>

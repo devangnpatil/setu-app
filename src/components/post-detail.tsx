@@ -178,8 +178,16 @@ export function PostDetail({ initialPost }: { initialPost: PostView }) {
         onConfirm={() => void deletePost()}
       />
       <p className="post-text">
-        <EmojiText text={post.text} />
+        {post.text && <EmojiText text={post.text} />}
       </p>
+      {post.mediaUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className="post-media post-detail-media"
+          src={post.mediaUrl}
+          alt="Post media"
+        />
+      )}
       {error && <div className="notice notice-error" role="alert">{error}</div>}
       <div className="post-actions">
         <button

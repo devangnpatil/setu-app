@@ -756,6 +756,66 @@ textarea {
   justify-content: space-between;
 }
 
+.composer-media-button {
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: var(--brand);
+  background: var(--brand-soft);
+  cursor: pointer;
+}
+
+.composer-media-button input {
+  display: none;
+}
+
+.composer-media-preview {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--surface-soft);
+}
+
+.composer-media-preview img {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+}
+
+.composer-media-remove {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.post-media-link {
+  display: block;
+  margin: 0.85rem 0 1rem;
+}
+
+.post-media {
+  display: block;
+  width: 100%;
+  max-height: 32rem;
+  border-radius: 0.85rem;
+  object-fit: contain;
+  background: var(--surface-soft);
+}
+
 .composer-tools {
   position: relative;
   display: flex;

@@ -112,6 +112,7 @@ export async function GET(request: Request, { params }: Params) {
         post: {
           id: post._id.toString(),
           text: post.text,
+          ...(post.mediaUrl ? { mediaUrl: post.mediaUrl } : {}),
           createdAt: post.createdAt.toISOString(),
           likeCount: post.likeCount,
           commentCount: post.commentCount,
@@ -156,6 +157,9 @@ export async function GET(request: Request, { params }: Params) {
     .collection<PostDocument>("posts")
     .find({
       authorId: user._id,
+      ...(tab === "media"
+        ? { mediaUrl: { $exists: true, $ne: "" } }
+        : {}),
       ...(cursorId ? { _id: { $lt: cursorId } } : {}),
     })
     .sort({ createdAt: -1, _id: -1 })
@@ -198,6 +202,7 @@ export async function GET(request: Request, { params }: Params) {
   const items: PostView[] = posts.map((post) => ({
     id: post._id.toString(),
     text: post.text,
+    ...(post.mediaUrl ? { mediaUrl: post.mediaUrl } : {}),
     createdAt: post.createdAt.toISOString(),
     likeCount: post.likeCount,
     commentCount: post.commentCount,

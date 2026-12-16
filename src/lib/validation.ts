@@ -33,13 +33,28 @@ export const passwordSchema = z
   .regex(/[A-Z]/, i18n.validation.passwordUppercase)
   .regex(/[0-9]/, i18n.validation.passwordNumber);
 
-export const postSchema = z.object({
-  text: z
-    .string()
-    .trim()
-    .min(1, i18n.validation.postLength)
-    .max(280, i18n.validation.postLength),
-});
+export const postSchema = z
+  .object({
+    text: z
+      .string()
+      .trim()
+      .max(280, i18n.validation.postLength)
+      .default(""),
+    mediaUrl: z
+      .string()
+      .max(3_000_000)
+      .refine(
+        (value) =>
+          value === "" ||
+          /^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(value),
+        "Only JPEG, PNG, GIF, and WebP images are supported.",
+      )
+      .optional(),
+  })
+  .refine(
+    (value) => value.text.length > 0 || Boolean(value.mediaUrl),
+    i18n.validation.postLength,
+  );
 
 export const commentSchema = z.object({
   text: z

@@ -100,6 +100,7 @@ export async function GET(request: Request) {
   const items: PostView[] = posts.map((post) => ({
     id: post._id.toString(),
     text: post.text,
+    ...(post.mediaUrl ? { mediaUrl: post.mediaUrl } : {}),
     createdAt: post.createdAt.toISOString(),
     likeCount: post.likeCount,
     commentCount: post.commentCount,
@@ -145,6 +146,7 @@ export async function POST(request: Request) {
   const post = {
     authorId: new ObjectId(session.user.id),
     text: parsed.data.text,
+    ...(parsed.data.mediaUrl ? { mediaUrl: parsed.data.mediaUrl } : {}),
     likeCount: 0,
     commentCount: 0,
     viewCount: 0,
@@ -159,6 +161,7 @@ export async function POST(request: Request) {
       item: {
         id: result.insertedId.toString(),
         text: post.text,
+        ...(post.mediaUrl ? { mediaUrl: post.mediaUrl } : {}),
         createdAt: post.createdAt.toISOString(),
         likeCount: 0,
         commentCount: 0,

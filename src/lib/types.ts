@@ -21,6 +21,7 @@ export type PostDocument = {
   _id: ObjectId;
   authorId: ObjectId;
   text: string;
+  mediaUrl?: string;
   likeCount: number;
   commentCount: number;
   createdAt: Date;
@@ -50,6 +51,7 @@ export type PublicUser = {
 export type PostView = {
   id: string;
   text: string;
+  mediaUrl?: string;
   createdAt: string;
   likeCount: number;
   commentCount: number;
